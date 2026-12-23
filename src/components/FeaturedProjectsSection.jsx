@@ -22,7 +22,7 @@ export function FeaturedProjectsSection() {
             </p>
             <h2
               id="work-heading"
-              className="font-display-editorial text-4xl font-bold uppercase text-ink sm:text-5xl lg:text-6xl"
+              className="font-display-editorial text-3xl font-bold uppercase text-ink sm:text-4xl lg:text-5xl"
             >
               Featured Projects
             </h2>
@@ -61,7 +61,7 @@ export function FeaturedProjectsSection() {
                   </Badge>
                 </div>
 
-                <CardTitle className="font-display-editorial text-2xl font-bold uppercase tracking-tight text-ink sm:text-[1.75rem]">
+                <CardTitle className="font-display-editorial text-xl font-bold uppercase tracking-tight text-ink sm:text-2xl">
                   <Link
                     to={`/projects/${project.slug}`}
                     className="underline-offset-4 hover:underline focus-visible:underline"

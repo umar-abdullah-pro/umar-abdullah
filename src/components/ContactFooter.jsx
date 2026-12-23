@@ -16,7 +16,7 @@ export function ContactFooter() {
             </p>
             <h2
               id="contact-heading"
-              className="font-display-editorial text-4xl font-bold uppercase text-ink sm:text-5xl lg:text-6xl"
+              className="font-display-editorial text-3xl font-bold uppercase text-ink sm:text-4xl lg:text-5xl"
             >
               Let&apos;s Discuss Roles or Products
             </h2>

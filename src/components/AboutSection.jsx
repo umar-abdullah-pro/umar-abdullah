@@ -11,7 +11,7 @@ export function AboutSection() {
             </p>
             <h2
               id="about-heading"
-              className="font-display-editorial text-4xl font-bold uppercase text-ink sm:text-5xl lg:text-6xl"
+              className="font-display-editorial text-3xl font-bold uppercase text-ink sm:text-4xl lg:text-5xl"
             >
               Engineering Applied AI & Web Systems
             </h2>

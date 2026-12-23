@@ -30,7 +30,7 @@ export function ProjectDetailPage() {
           <p className="font-mono text-xs uppercase tracking-[0.16em] text-signal">
             404 // Route Not Found
           </p>
-          <h1 className="font-display-editorial text-4xl font-bold uppercase text-ink sm:text-5xl">
+          <h1 className="font-display-editorial text-3xl font-bold uppercase text-ink sm:text-4xl">
             Project Case Study Not Found
           </h1>
           <p className="text-sm leading-relaxed text-ink-muted sm:text-base">
@@ -101,7 +101,7 @@ export function ProjectDetailPage() {
             </Badge>
           </div>
 
-          <h1 className="font-display-editorial text-4xl font-bold uppercase text-ink sm:text-6xl lg:text-[4.5rem]">
+          <h1 className="font-display-editorial text-3xl font-bold uppercase text-ink sm:text-5xl lg:text-[3.75rem]">
             {project.title}
           </h1>
 
@@ -205,7 +205,7 @@ export function ProjectDetailPage() {
                 <ArrowLeft className="size-3.5" aria-hidden="true" />
                 Previous case study
               </span>
-              <span className="font-display-editorial text-2xl font-bold uppercase text-ink">
+              <span className="font-display-editorial text-xl font-bold uppercase text-ink sm:text-2xl">
                 {previous.title}
               </span>
             </Link>
@@ -223,7 +223,7 @@ export function ProjectDetailPage() {
                 Next case study
                 <ArrowRight className="size-3.5" aria-hidden="true" />
               </span>
-              <span className="font-display-editorial text-2xl font-bold uppercase text-ink">
+              <span className="font-display-editorial text-xl font-bold uppercase text-ink sm:text-2xl">
                 {next.title}
               </span>
             </Link>

@@ -30,7 +30,7 @@ export function HeroSection() {
             </p>
             <h1
               id="hero-heading"
-              className="font-display-editorial text-4xl font-bold uppercase text-ink sm:text-6xl lg:text-[4.25rem] xl:text-[4.85rem]"
+              className="font-display-editorial text-4xl font-bold uppercase text-ink sm:text-5xl lg:text-[3.5rem] xl:text-[4.15rem]"
             >
               {PROFILE.name}
             </h1>
