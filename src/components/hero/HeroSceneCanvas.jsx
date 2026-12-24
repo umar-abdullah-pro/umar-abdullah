@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 
-function IntelligenceCore({ reducedMotion, interactive }) {
+function IntelligenceCore() {
   const rigRef = useRef(null)
   const ringOneRef = useRef(null)
   const ringTwoRef = useRef(null)
@@ -19,27 +19,23 @@ function IntelligenceCore({ reducedMotion, interactive }) {
   }, [coreWireGeo, coreEdgesGeo])
 
   useFrame((state, delta) => {
-    if (reducedMotion) return
-
     const clampedDelta = Math.min(delta, 0.05)
 
     if (rigRef.current) {
       rigRef.current.rotation.y += clampedDelta * 0.14
 
-      if (interactive) {
-        const targetX = state.pointer.y * 0.16
-        const targetZ = -state.pointer.x * 0.12
-        rigRef.current.rotation.x = THREE.MathUtils.lerp(
-          rigRef.current.rotation.x,
-          0.18 + targetX,
-          0.05,
-        )
-        rigRef.current.rotation.z = THREE.MathUtils.lerp(
-          rigRef.current.rotation.z,
-          targetZ,
-          0.05,
-        )
-      }
+      const targetX = state.pointer.y * 0.16
+      const targetZ = -state.pointer.x * 0.12
+      rigRef.current.rotation.x = THREE.MathUtils.lerp(
+        rigRef.current.rotation.x,
+        0.18 + targetX,
+        0.05,
+      )
+      rigRef.current.rotation.z = THREE.MathUtils.lerp(
+        rigRef.current.rotation.z,
+        targetZ,
+        0.05,
+      )
     }
 
     if (ringOneRef.current) {
@@ -128,14 +124,12 @@ function IntelligenceCore({ reducedMotion, interactive }) {
   )
 }
 
-export default function HeroSceneCanvas({ reducedMotion, interactive, isVisible }) {
-  const frameloopMode = !reducedMotion && isVisible ? 'always' : 'demand'
-
+export default function HeroSceneCanvas({ isVisible }) {
   return (
     <Canvas
       dpr={[1, 1.75]}
-      frameloop={frameloopMode}
-      camera={{ position: [0, 0.15, 5.4], fov: 38 }}
+      frameloop={isVisible ? 'always' : 'demand'}
+      camera={{ position: [0, 0.15, 6.2], fov: 38 }}
       gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
       className="h-full w-full"
     >
@@ -143,7 +137,7 @@ export default function HeroSceneCanvas({ reducedMotion, interactive, isVisible 
       <directionalLight position={[4.5, 4, 5]} intensity={1.6} color="#F4F5F0" />
       <directionalLight position={[-4, -2.5, -3]} intensity={0.55} color="#8BA090" />
       <pointLight position={[2.8, 1.8, 2.2]} intensity={2.1} distance={9} color="#C6FF4D" />
-      <IntelligenceCore reducedMotion={reducedMotion} interactive={interactive} />
+      <IntelligenceCore />
     </Canvas>
   )
 }

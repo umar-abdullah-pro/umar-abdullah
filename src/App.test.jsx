@@ -75,6 +75,16 @@ describe('Portfolio application', () => {
       screen.queryByRole('heading', { name: /experience|education/i }),
     ).not.toBeInTheDocument()
 
+    // Skills filter controls render with grouped technologies accessible
+    const filterGroup = screen.getByRole('group', {
+      name: /filter technologies by category/i,
+    })
+    expect(within(filterGroup).getByRole('button', { name: 'All' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(within(filterGroup).getByRole('button', { name: 'AI & ML' })).toBeInTheDocument()
+
     // Contact links include visible text labels and confirmed destinations
     const footer = screen.getByRole('contentinfo')
     const emailLinks = within(footer).getAllByRole('link', {
@@ -169,7 +179,15 @@ describe('Portfolio application', () => {
       const user = userEvent.setup()
       renderAtRoute('/')
 
-      expect(screen.getByText(/reduced motion \/\/ core/i)).toBeInTheDocument()
+      const fallback = screen.getByTestId('hero-scene-fallback')
+      expect(fallback).toHaveAttribute('data-scene-mode', 'reduced-motion')
+      expect(screen.queryByText(/intelligence core|interactive 3d/i)).not.toBeInTheDocument()
+
+      const aboutFallback = screen.getByTestId('about-scene-fallback')
+      expect(aboutFallback).toHaveAttribute('data-scene-mode', 'reduced-motion')
+      expect(
+        screen.queryByText(/end-to-end delivery|ai \/\/ full stack/i),
+      ).not.toBeInTheDocument()
 
       const menuButton = screen.getByRole('button', {
         name: /open navigation menu/i,

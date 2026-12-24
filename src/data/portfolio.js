@@ -71,7 +71,6 @@ export const PROJECTS = [
     title: 'BloodConnect',
     category: 'Full Stack / Privacy-First Matching',
     status: 'Deployed',
-    isPlaceholder: false,
     summary:
       'Real-time blood donor matching platform connecting patients with compatible nearby donors via geospatial search, donation-history prioritization, and consent-based contact sharing.',
     problem:
@@ -95,7 +94,6 @@ export const PROJECTS = [
     title: 'Derma AI',
     category: 'Applied AI / Multimodal Consultation',
     status: 'Deployed',
-    isPlaceholder: false,
     summary:
       'Browser-based skin consultation interface where users describe concerns in text or add audio, photos, or video to receive brief, cautious health information with optional spoken replies.',
     problem:
@@ -119,7 +117,6 @@ export const PROJECTS = [
     title: 'Learnly',
     category: 'Full Stack / Multi-Role LMS',
     status: 'Deployed',
-    isPlaceholder: false,
     summary:
       'Three-role learning management system where students enroll and track lesson progress, instructors build courses, and administrators review content before publication.',
     problem:

@@ -17,6 +17,3 @@ Thumbs.db
 
 # Test coverage
 coverage
-
-# Reference media (keep local only, avoid accidental large git pushes)
-VID_*.mp4

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
  * editorial viewport, or an intentional architectural typographic fallback
  * when media is unavailable.
  */
-export function ProjectCover({ project, className, showIndexOverlay = false }) {
+export function ProjectCover({ project, className }) {
   if (project.imageUrl) {
     return (
       <div
@@ -23,21 +23,8 @@ export function ProjectCover({ project, className, showIndexOverlay = false }) {
         {/* Subtle dark edge integration so bright app screenshots sit naturally in the dark canvas */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-canvas/80 via-transparent to-canvas/15 ring-1 ring-inset ring-white/10"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-canvas/75 via-transparent to-canvas/15 ring-1 ring-inset ring-white/10"
         />
-        {showIndexOverlay && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.14em]"
-          >
-            <span className="rounded-xs border border-rule bg-canvas/88 px-2 py-0.5 text-ink backdrop-blur-sm">
-              {project.index} // {project.category}
-            </span>
-            <span className="rounded-xs border border-signal/35 bg-canvas/88 px-2 py-0.5 text-signal backdrop-blur-sm">
-              {project.status}
-            </span>
-          </div>
-        )}
       </div>
     )
   }
@@ -56,7 +43,7 @@ export function ProjectCover({ project, className, showIndexOverlay = false }) {
 
       <div className="relative z-10 flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">
         <span>CASE STUDY // {project.index}</span>
-        <span>{project.isPlaceholder ? 'PENDING INPUT' : project.status}</span>
+        <span>{project.status}</span>
       </div>
 
       <div className="relative z-10 space-y-1.5">

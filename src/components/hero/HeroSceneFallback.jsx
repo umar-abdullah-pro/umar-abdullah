@@ -1,31 +1,33 @@
 import { cn } from '@/lib/utils'
 
 /**
- * Precision editorial SVG composition mirroring the 3D intelligence core.
+ * Floating editorial SVG composition mirroring the 3D intelligence core.
  * Used when WebGL is unavailable, on compact mobile viewports, during lazy load,
  * or as a calm static visual anchor.
  */
-export function HeroSceneFallback({ className, label = 'SYSTEM CORE // 01' }) {
+export function HeroSceneFallback({ className, mode = 'static' }) {
   return (
     <div
       aria-hidden="true"
+      data-testid="hero-scene-fallback"
+      data-scene-mode={mode}
       className={cn(
-        'relative flex h-full w-full items-center justify-center overflow-hidden rounded-lg border border-rule/80 bg-panel/60 hero-grid-surface select-none',
+        'relative flex h-full w-full items-center justify-center select-none',
         className,
       )}
     >
-      {/* Restrained atmospheric backlight */}
+      {/* Subtle transparent radial glow behind the floating core */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(circle at 55% 48%, rgba(198, 255, 77, 0.08) 0%, rgba(21, 25, 22, 0.45) 45%, rgba(11, 13, 12, 0.92) 82%)',
+            'radial-gradient(circle at 52% 50%, rgba(198, 255, 77, 0.08) 0%, rgba(198, 255, 77, 0.02) 34%, transparent 66%)',
         }}
       />
 
       <svg
         viewBox="0 0 420 420"
-        className="relative z-10 h-[86%] w-[86%] max-h-[420px] max-w-[420px]"
+        className="relative z-10 h-[88%] w-[88%] max-h-[420px] max-w-[420px]"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
@@ -105,12 +107,6 @@ export function HeroSceneFallback({ className, label = 'SYSTEM CORE // 01' }) {
         <circle cx="88" cy="272" r="3.5" fill="#C6FF4D" />
         <circle cx="226" cy="94" r="3" fill="#F4F5F0" fillOpacity="0.75" />
       </svg>
-
-      {/* Subtle corner coordinate metadata */}
-      <div className="pointer-events-none absolute bottom-3 left-4 right-4 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted/75">
-        <span>{label}</span>
-        <span>3D // STATIC</span>
-      </div>
     </div>
   )
 }

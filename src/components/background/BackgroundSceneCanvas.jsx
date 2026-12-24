@@ -2,315 +2,331 @@ import { useEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 
-const GRID_VERTEX_SHADER = /* glsl */ `
-  uniform float uTime;
+const CODE_BLOCKS = [
+  [
+    { text: '0x01A0  ', color: 'rgba(198, 255, 77, 0.78)' },
+    { text: 'async function ', color: 'rgba(198, 255, 77, 0.92)' },
+    { text: 'resolveContext', color: 'rgba(244, 245, 240, 0.9)' },
+    { text: '(query: Vector) => {', color: 'rgba(165, 173, 166, 0.78)' },
+  ],
+  [
+    { text: '        │  const ', color: 'rgba(130, 142, 134, 0.72)' },
+    { text: 'chunks', color: 'rgba(244, 245, 240, 0.85)' },
+    { text: ' = await ', color: 'rgba(198, 255, 77, 0.76)' },
+    { text: 'rag.retrieve({ topK: 8, threshold: 0.84 });', color: 'rgba(165, 173, 166, 0.76)' },
+  ],
+  [
+    { text: '0x01C4  │  ', color: 'rgba(110, 122, 114, 0.65)' },
+    { text: 'return ', color: 'rgba(198, 255, 77, 0.88)' },
+    { text: 'streamPipeline(chunks, { model: "gemini", lowLatency: true });', color: 'rgba(214, 222, 216, 0.82)' },
+  ],
+  [
+    { text: '        └─ [SYS] ', color: 'rgba(198, 255, 77, 0.7)' },
+    { text: 'embed_dim=1536  cos_sim=0.941  status=READY', color: 'rgba(155, 166, 158, 0.75)' },
+  ],
+  [
+    { text: '0x0218  ', color: 'rgba(198, 255, 77, 0.78)' },
+    { text: 'db.donors.aggregate', color: 'rgba(244, 245, 240, 0.88)' },
+    { text: '([{ $geoNear: { near, maxDistance: 15000 } }]);', color: 'rgba(165, 173, 166, 0.75)' },
+  ],
+  [
+    { text: '        ├─ ', color: 'rgba(110, 122, 114, 0.65)' },
+    { text: 'if ', color: 'rgba(198, 255, 77, 0.88)' },
+    { text: '(consentGranted) revealMaskedContact(session.token);', color: 'rgba(220, 228, 222, 0.8)' },
+  ],
+  [
+    { text: '0x02A0  ', color: 'rgba(198, 255, 77, 0.78)' },
+    { text: 'const ', color: 'rgba(198, 255, 77, 0.88)' },
+    { text: 'router = createApp', color: 'rgba(244, 245, 240, 0.88)' },
+    { text: '([ "/work", "/projects/:slug" ]);', color: 'rgba(165, 173, 166, 0.76)' },
+  ],
+  [
+    { text: '        │  @app.post(', color: 'rgba(165, 173, 166, 0.75)' },
+    { text: '"/api/consult"', color: 'rgba(198, 255, 77, 0.86)' },
+    { text: ') async def analyze(media: UploadFile):', color: 'rgba(225, 232, 226, 0.84)' },
+  ],
+  [
+    { text: '0x0310  └─ ', color: 'rgba(110, 122, 114, 0.65)' },
+    { text: 'cleanup(temp_path)  // request-scoped ephemeral media', color: 'rgba(155, 166, 158, 0.74)' },
+  ],
+  [
+    { text: '0x0358  ', color: 'rgba(198, 255, 77, 0.78)' },
+    { text: '<IntelligenceCore ', color: 'rgba(244, 245, 240, 0.88)' },
+    { text: 'nodes={3} orbit="synced" bulge="active" />', color: 'rgba(165, 173, 166, 0.76)' },
+  ],
+  [
+    { text: '        ├─ ', color: 'rgba(110, 122, 114, 0.65)' },
+    { text: 'MATCH ', color: 'rgba(198, 255, 77, 0.86)' },
+    { text: '(agent:System)-[:ORCHESTRATES]->(tool:API) RETURN tool;', color: 'rgba(218, 226, 220, 0.8)' },
+  ],
+  [
+    { text: '0x03E0  │  ', color: 'rgba(110, 122, 114, 0.65)' },
+    { text: 'SELECT ', color: 'rgba(198, 255, 77, 0.85)' },
+    { text: 'id, role, status FROM deployments WHERE state = \'LIVE\';', color: 'rgba(165, 173, 166, 0.75)' },
+  ],
+]
+
+function createCodeStructureTexture() {
+  const size = 1024
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')
+
+  if (ctx) {
+    ctx.clearRect(0, 0, size, size)
+
+    // Subtle architectural structural lines & column dividers
+    ctx.strokeStyle = 'rgba(72, 86, 76, 0.38)'
+    ctx.lineWidth = 1
+    for (let x = 0; x <= size; x += 256) {
+      ctx.beginPath()
+      ctx.moveTo(x + 0.5, 0)
+      ctx.lineTo(x + 0.5, size)
+      ctx.stroke()
+    }
+    for (let y = 0; y <= size; y += 128) {
+      ctx.beginPath()
+      ctx.moveTo(0, y + 0.5)
+      ctx.lineTo(size, y + 0.5)
+      ctx.stroke()
+    }
+
+    // Crisp corner bracket markers at structural intersections
+    ctx.strokeStyle = 'rgba(198, 255, 77, 0.42)'
+    ctx.lineWidth = 1.25
+    for (let y = 0; y < size; y += 256) {
+      for (let x = 0; x < size; x += 256) {
+        ctx.beginPath()
+        ctx.moveTo(x + 8, y + 18)
+        ctx.lineTo(x + 8, y + 8)
+        ctx.lineTo(x + 18, y + 8)
+        ctx.stroke()
+      }
+    }
+
+    // Code-like monospace lines tiled seamlessly across the canvas
+    ctx.font = '500 13.5px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace'
+    ctx.textBaseline = 'middle'
+
+    const rowHeight = 32
+    const rows = Math.floor(size / rowHeight)
+
+    for (let r = 0; r < rows; r += 1) {
+      const tokens = CODE_BLOCKS[r % CODE_BLOCKS.length]
+      const y = r * rowHeight + rowHeight * 0.5
+      let x = 18 + (r % 2 === 0 ? 0 : 12)
+
+      // Repeat across width so long seams stay dense
+      for (let pass = 0; pass < 2; pass += 1) {
+        for (const token of tokens) {
+          ctx.fillStyle = token.color
+          ctx.fillText(token.text, x, y)
+          x += ctx.measureText(token.text).width
+        }
+        x += 36
+        if (x > size) break
+      }
+    }
+  }
+
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.wrapS = THREE.RepeatWrapping
+  texture.wrapT = THREE.RepeatWrapping
+  texture.minFilter = THREE.LinearMipmapLinearFilter
+  texture.magFilter = THREE.LinearFilter
+  texture.anisotropy = 4
+  texture.needsUpdate = true
+  return texture
+}
+
+const REVEAL_BULGE_VERTEX_SHADER = /* glsl */ `
   uniform vec2 uMouseLocal;
-  uniform float uVelocity;
+  uniform float uRadius;
+  uniform float uBulgeHeight;
   uniform float uHoverActive;
 
   varying vec2 vUv;
-  varying float vCursorProximity;
-  varying float vElevation;
+  varying vec3 vBulgeNormal;
+  varying float vReveal;
+  varying float vDome;
+  varying float vRadialT;
+  varying vec2 vLensOffset;
 
   void main() {
     vUv = uv;
     vec3 pos = position;
 
-    // Gentle ambient architectural wave
-    float ambientWave =
-      sin(pos.x * 0.36 + uTime * 0.45) * cos(pos.y * 0.4 + uTime * 0.35) * 0.28 +
-      sin((pos.x + pos.y) * 0.22 - uTime * 0.28) * 0.16;
+    vec2 delta = pos.xy - uMouseLocal;
+    float dist = length(delta);
+    float t = clamp(dist / uRadius, 0.0, 1.0);
 
-    // Localized 3D cursor elevation dome + traveling ripple
-    float dist = length(pos.xy - uMouseLocal);
-    float proximity = exp(-(dist * dist) / 7.5) * uHoverActive;
-    float ripple =
-      sin(dist * 2.15 - uTime * 3.6) *
-      exp(-dist * 0.32) *
-      (0.18 + uVelocity * 0.42) *
-      uHoverActive;
-    float lift = proximity * (0.95 + uVelocity * 0.55);
+    // Smooth C1 convex dome curve (1.0 at cursor center, 0.0 outside radius)
+    float c = cos(t * 1.5707963);
+    float dome = c * c * uHoverActive;
 
-    pos.z += ambientWave + lift + ripple;
+    // Analytical slope of the dome for realistic 3D surface shading
+    float dDomeDr = -(3.14159265 / uRadius) * c * sin(t * 1.5707963) * uHoverActive;
+    vec2 dir = dist > 0.0001 ? delta / dist : vec2(0.0);
 
-    vCursorProximity = clamp(proximity + abs(ripple) * 0.45, 0.0, 1.0);
-    vElevation = pos.z;
+    // Outward 3D Z bulge toward the viewer + convex radial push on the slopes
+    pos.z += dome * uBulgeHeight;
+    pos.xy += dir * dome * (1.0 - t) * 0.24;
+
+    vec3 localNormal = normalize(vec3(-dir * dDomeDr * uBulgeHeight, 1.0));
+    vBulgeNormal = normalize(normalMatrix * localNormal);
+
+    vDome = dome;
+    vRadialT = t;
+    vReveal = smoothstep(1.0, 0.08, t) * uHoverActive;
+    // Slight convex lens UV warp over the dome curvature
+    vLensOffset = -dir * dome * (1.0 - t) * 0.018;
 
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   }
 `
 
-const GRID_FRAGMENT_SHADER = /* glsl */ `
-  uniform float uTime;
+const REVEAL_BULGE_FRAGMENT_SHADER = /* glsl */ `
+  uniform sampler2D uCodeTex;
+  uniform float uScroll;
+
   varying vec2 vUv;
-  varying float vCursorProximity;
-  varying float vElevation;
+  varying vec3 vBulgeNormal;
+  varying float vReveal;
+  varying float vDome;
+  varying float vRadialT;
+  varying vec2 vLensOffset;
 
   void main() {
-    // Crisp anti-aliased quad grid lines
-    vec2 gridCoord = vUv * vec2(52.0, 34.0);
+    // Hidden outside cursor reveal radius
+    if (vReveal < 0.005) discard;
+
+    // Sample hidden code structure anchored underneath, curving over the outward bulge
+    vec2 codeUv = vUv * vec2(4.4, 2.55) + vLensOffset - vec2(0.0, uScroll * 0.22);
+    vec4 codeSample = texture2D(uCodeTex, codeUv);
+
+    // Fine 3D wireframe lattice curving along the bulge
+    vec2 gridCoord = vUv * vec2(84.0, 46.0) + vLensOffset * 18.0 - vec2(0.0, uScroll * 3.96);
     vec2 gridDeriv = fwidth(gridCoord);
     vec2 gridDist = abs(fract(gridCoord - 0.5) - 0.5) / max(gridDeriv, vec2(0.0001));
-    float line = 1.0 - min(min(gridDist.x, gridDist.y), 1.0);
+    float lattice = 1.0 - min(min(gridDist.x, gridDist.y), 1.0);
 
-    // Subtle intersection ticks at grid nodes
-    vec2 cellCenter = abs(fract(gridCoord + 0.5) - 0.5);
-    float node = 1.0 - smoothstep(0.0, 0.075, length(cellCenter));
+    // 3D directional + fresnel rim lighting across the convex dome slopes
+    vec3 normal = normalize(vBulgeNormal);
+    vec3 keyDir = normalize(vec3(0.42, 0.58, 1.0));
+    float diffuse = max(dot(normal, keyDir), 0.0);
+    float rim = pow(1.0 - max(dot(normal, vec3(0.0, 0.0, 1.0)), 0.0), 2.1);
 
-    // Radial vignette so the plane dissolves cleanly into #0B0D0C
-    vec2 centered = (vUv - 0.5) * vec2(1.0, 1.08);
-    float edgeFade = 1.0 - smoothstep(0.22, 0.56, length(centered));
+    // Keep base dark rather than glowing: let code glyphs + 3D rim define the outward bulge
+    vec3 latticeColor = mix(vec3(0.20, 0.25, 0.22), vec3(0.776, 1.0, 0.302), rim * 0.85 + vDome * 0.22);
+    vec3 codeColor = codeSample.rgb * (0.72 + diffuse * 0.45 + vDome * 0.25);
 
-    vec3 baseColor = vec3(0.19, 0.23, 0.20);
-    vec3 midColor = vec3(0.36, 0.44, 0.38);
-    vec3 signalColor = vec3(0.776, 1.0, 0.302); // #C6FF4D
+    float codeMask = codeSample.a * 0.88;
+    float latticeMask = lattice * (0.14 + rim * 0.5);
+    float rimEdge = rim * 0.16 * smoothstep(0.95, 0.2, vRadialT);
 
-    float waveTint = smoothstep(-0.2, 0.75, vElevation);
-    vec3 color = mix(baseColor, midColor, waveTint * 0.55);
-    color = mix(color, signalColor, clamp(vCursorProximity * 1.15, 0.0, 1.0));
+    vec3 finalColor = mix(latticeColor, codeColor, clamp(codeSample.a * 1.15, 0.0, 1.0));
+    finalColor += vec3(0.776, 1.0, 0.302) * rimEdge;
 
-    float lineAlpha = line * (0.24 + vCursorProximity * 0.58 + waveTint * 0.08);
-    float nodeAlpha = node * (0.14 + vCursorProximity * 0.65);
-    float alpha = (lineAlpha + nodeAlpha) * edgeFade;
-
+    float alpha = (codeMask + latticeMask + rimEdge) * vReveal;
     if (alpha < 0.01) discard;
-    gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.85));
+
+    gl_FragColor = vec4(finalColor, clamp(alpha, 0.0, 0.84));
   }
 `
 
-const PARTICLE_VERTEX_SHADER = /* glsl */ `
-  attribute float aSeed;
-  attribute float aSize;
-
-  uniform float uTime;
-  uniform vec3 uMouseWorld;
-  uniform float uVelocity;
-  uniform float uHoverActive;
-  uniform float uPixelRatio;
-
-  varying float vProximity;
-  varying float vSeed;
-
-  void main() {
-    vSeed = aSeed;
-    vec3 pos = position;
-
-    // Slow organic 3D drift
-    pos.x += sin(uTime * 0.26 + aSeed * 6.2831) * 0.45;
-    pos.y += cos(uTime * 0.22 + aSeed * 4.7123) * 0.35;
-    pos.z += sin(uTime * 0.32 + aSeed * 9.4247) * 0.35;
-
-    // Interactive cursor magnetic lift and gentle dispersion
-    vec2 toCursor = pos.xy - uMouseWorld.xy;
-    float dist = length(toCursor);
-    float influence = exp(-(dist * dist) / 9.0) * uHoverActive;
-
-    vec2 pushDir = dist > 0.001 ? normalize(toCursor) : vec2(0.0);
-    pos.xy += pushDir * influence * (0.38 + uVelocity * 0.45);
-    pos.z += influence * (1.15 + uVelocity * 0.6);
-
-    vProximity = clamp(influence, 0.0, 1.0);
-
-    vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
-    float perspectiveSize = (aSize + vProximity * 3.2) * (12.0 / max(-mvPosition.z, 2.5));
-    gl_PointSize = clamp(perspectiveSize * uPixelRatio, 1.5, 16.0);
-    gl_Position = projectionMatrix * mvPosition;
-  }
-`
-
-const PARTICLE_FRAGMENT_SHADER = /* glsl */ `
-  varying float vProximity;
-  varying float vSeed;
-
-  void main() {
-    // Crisp rotated-diamond technical particle silhouette (no generic circles)
-    vec2 uv = gl_PointCoord - 0.5;
-    float diamond = abs(uv.x) + abs(uv.y);
-    if (diamond > 0.48) discard;
-
-    float edge = 1.0 - smoothstep(0.32, 0.48, diamond);
-    vec3 mutedTint = mix(vec3(0.42, 0.47, 0.44), vec3(0.95, 0.96, 0.94), step(0.84, vSeed));
-    vec3 signalColor = vec3(0.776, 1.0, 0.302); // #C6FF4D
-
-    vec3 color = mix(mutedTint, signalColor, smoothstep(0.08, 0.65, vProximity));
-    float alpha = edge * (0.28 + vProximity * 0.68);
-
-    gl_FragColor = vec4(color, alpha);
-  }
-`
-
-function DepthWaveField({ pointerRef, scrollRef, reducedMotion }) {
-  const { camera, gl } = useThree()
-  const rigRef = useRef(null)
-  const gridMeshRef = useRef(null)
+function BulgingCodeField({ pointerRef, scrollRef, reducedMotion }) {
+  const { camera } = useThree()
+  const meshRef = useRef(null)
 
   const raycaster = useMemo(() => new THREE.Raycaster(), [])
   const ndcPointer = useMemo(() => new THREE.Vector2(), [])
-  const worldPlane = useMemo(() => new THREE.Plane(), [])
+  const worldPlane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), [])
   const hitPoint = useMemo(() => new THREE.Vector3(), [])
   const localHit = useMemo(() => new THREE.Vector3(), [])
-  const planeNormal = useMemo(() => new THREE.Vector3(), [])
-  const planeCoplanar = useMemo(() => new THREE.Vector3(), [])
-  const smoothedMouseWorld = useMemo(() => new THREE.Vector3(0, 0, 0), [])
   const smoothedMouseLocal = useMemo(() => new THREE.Vector2(0, 0), [])
 
-  const gridGeometry = useMemo(() => new THREE.PlaneGeometry(34, 22, 76, 48), [])
+  const codeTexture = useMemo(() => createCodeStructureTexture(), [])
+  const planeGeometry = useMemo(() => new THREE.PlaneGeometry(24, 13.5, 128, 72), [])
 
-  const gridMaterial = useMemo(
+  const planeMaterial = useMemo(
     () =>
       new THREE.ShaderMaterial({
         uniforms: {
-          uTime: { value: 0 },
+          uScroll: { value: 0 },
+          uCodeTex: { value: codeTexture },
           uMouseLocal: { value: new THREE.Vector2(0, 0) },
-          uVelocity: { value: 0 },
+          uRadius: { value: 2.35 },
+          uBulgeHeight: { value: 1.65 },
           uHoverActive: { value: 0 },
         },
-        vertexShader: GRID_VERTEX_SHADER,
-        fragmentShader: GRID_FRAGMENT_SHADER,
+        vertexShader: REVEAL_BULGE_VERTEX_SHADER,
+        fragmentShader: REVEAL_BULGE_FRAGMENT_SHADER,
         transparent: true,
         depthWrite: false,
-        side: THREE.DoubleSide,
       }),
-    [],
+    [codeTexture],
   )
-
-  const { particleGeometry, particleMaterial } = useMemo(() => {
-    const count = 520
-    const positions = new Float32Array(count * 3)
-    const seeds = new Float32Array(count)
-    const sizes = new Float32Array(count)
-
-    // Deterministic pseudo-random distribution for repeatable framing
-    let seed = 1337
-    const nextRand = () => {
-      seed = (seed * 16807) % 2147483647
-      return (seed - 1) / 2147483646
-    }
-
-    for (let i = 0; i < count; i += 1) {
-      positions[i * 3] = (nextRand() - 0.5) * 28
-      positions[i * 3 + 1] = (nextRand() - 0.5) * 16
-      positions[i * 3 + 2] = -6.5 + nextRand() * 8.5
-      seeds[i] = nextRand()
-      sizes[i] = 1.6 + nextRand() * 2.4
-    }
-
-    const geometry = new THREE.BufferGeometry()
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
-    geometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1))
-    geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1))
-
-    const material = new THREE.ShaderMaterial({
-      uniforms: {
-        uTime: { value: 0 },
-        uMouseWorld: { value: new THREE.Vector3(0, 0, 0) },
-        uVelocity: { value: 0 },
-        uHoverActive: { value: 0 },
-        uPixelRatio: { value: Math.min(gl.getPixelRatio(), 1.75) },
-      },
-      vertexShader: PARTICLE_VERTEX_SHADER,
-      fragmentShader: PARTICLE_FRAGMENT_SHADER,
-      transparent: true,
-      depthWrite: false,
-    })
-
-    return { particleGeometry: geometry, particleMaterial: material }
-  }, [gl])
 
   useEffect(() => {
     return () => {
-      gridGeometry.dispose()
-      gridMaterial.dispose()
-      particleGeometry.dispose()
-      particleMaterial.dispose()
+      planeGeometry.dispose()
+      planeMaterial.dispose()
+      codeTexture.dispose()
     }
-  }, [gridGeometry, gridMaterial, particleGeometry, particleMaterial])
+  }, [planeGeometry, planeMaterial, codeTexture])
 
-  useFrame((state, delta) => {
+  useFrame(() => {
     if (reducedMotion) return
 
-    const clampedDelta = Math.min(delta, 0.05)
-    const elapsed = state.clock.elapsedTime
     const p = pointerRef.current
 
-    p.currentX = THREE.MathUtils.lerp(p.currentX, p.targetX, 0.085)
-    p.currentY = THREE.MathUtils.lerp(p.currentY, p.targetY, 0.085)
-    p.hoverMix = THREE.MathUtils.lerp(p.hoverMix, p.active ? 1 : 0.28, 0.05)
-    p.velocity = THREE.MathUtils.lerp(p.velocity, 0, 0.07)
+    p.currentX = THREE.MathUtils.lerp(p.currentX, p.targetX, 0.14)
+    p.currentY = THREE.MathUtils.lerp(p.currentY, p.targetY, 0.14)
+    p.hoverMix = THREE.MathUtils.lerp(p.hoverMix, p.active ? 1 : 0, 0.1)
 
-    const scrollRatio = Math.min(scrollRef.current / 2400, 1.5)
+    const scrollShift = Math.min(scrollRef.current / 2200, 2.0)
 
-    // 3D perspective camera parallax tied to cursor & scroll
-    camera.position.x = THREE.MathUtils.lerp(camera.position.x, p.currentX * 1.15, 0.06)
-    camera.position.y = THREE.MathUtils.lerp(
-      camera.position.y,
-      1.85 + p.currentY * 0.68 - scrollRatio * 0.45,
-      0.06,
-    )
-    camera.lookAt(p.currentX * 0.35, -0.35 + p.currentY * 0.2 - scrollRatio * 0.25, -1.5)
+    // Subtle 3D camera parallax so moving reveals the side profile of the outward bulge
+    camera.position.x = THREE.MathUtils.lerp(camera.position.x, p.currentX * 0.55, 0.08)
+    camera.position.y = THREE.MathUtils.lerp(camera.position.y, p.currentY * 0.36, 0.08)
+    camera.lookAt(0, 0, 0)
 
-    if (rigRef.current) {
-      rigRef.current.rotation.y = THREE.MathUtils.lerp(
-        rigRef.current.rotation.y,
-        p.currentX * 0.085,
-        0.05,
-      )
-      rigRef.current.rotation.x = THREE.MathUtils.lerp(
-        rigRef.current.rotation.x,
-        -p.currentY * 0.055,
-        0.05,
-      )
-      rigRef.current.position.y = THREE.MathUtils.lerp(
-        rigRef.current.position.y,
-        scrollRatio * 0.35,
-        0.06,
-      )
-    }
-
-    // Project pointer accurately onto the tilted 3D grid plane
-    if (gridMeshRef.current) {
-      gridMeshRef.current.updateMatrixWorld()
-      planeNormal.set(0, 0, 1).transformDirection(gridMeshRef.current.matrixWorld)
-      planeCoplanar.setFromMatrixPosition(gridMeshRef.current.matrixWorld)
-      worldPlane.setFromNormalAndCoplanarPoint(planeNormal, planeCoplanar)
+    if (meshRef.current) {
+      meshRef.current.updateMatrixWorld()
 
       ndcPointer.set(p.currentX, p.currentY)
       raycaster.setFromCamera(ndcPointer, camera)
 
       if (raycaster.ray.intersectPlane(worldPlane, hitPoint)) {
-        smoothedMouseWorld.lerp(hitPoint, 0.14)
         localHit.copy(hitPoint)
-        gridMeshRef.current.worldToLocal(localHit)
-        smoothedMouseLocal.x = THREE.MathUtils.lerp(smoothedMouseLocal.x, localHit.x, 0.14)
-        smoothedMouseLocal.y = THREE.MathUtils.lerp(smoothedMouseLocal.y, localHit.y, 0.14)
+        meshRef.current.worldToLocal(localHit)
+        if (!p.snappedLocal) {
+          smoothedMouseLocal.set(localHit.x, localHit.y)
+          p.snappedLocal = true
+        } else {
+          smoothedMouseLocal.x = THREE.MathUtils.lerp(smoothedMouseLocal.x, localHit.x, 0.28)
+          smoothedMouseLocal.y = THREE.MathUtils.lerp(smoothedMouseLocal.y, localHit.y, 0.28)
+        }
       }
     }
 
-    gridMaterial.uniforms.uTime.value = elapsed + clampedDelta * 0.01
-    gridMaterial.uniforms.uMouseLocal.value.copy(smoothedMouseLocal)
-    gridMaterial.uniforms.uVelocity.value = p.velocity
-    gridMaterial.uniforms.uHoverActive.value = p.hoverMix
-
-    particleMaterial.uniforms.uTime.value = elapsed
-    particleMaterial.uniforms.uMouseWorld.value.copy(smoothedMouseWorld)
-    particleMaterial.uniforms.uVelocity.value = p.velocity
-    particleMaterial.uniforms.uHoverActive.value = p.hoverMix
+    planeMaterial.uniforms.uScroll.value = THREE.MathUtils.lerp(
+      planeMaterial.uniforms.uScroll.value,
+      scrollShift,
+      0.1,
+    )
+    planeMaterial.uniforms.uMouseLocal.value.copy(smoothedMouseLocal)
+    planeMaterial.uniforms.uHoverActive.value = p.hoverMix
   })
 
   return (
-    <group ref={rigRef}>
-      {/* Tilted 3D undulating wireframe wave plane */}
-      <mesh
-        ref={gridMeshRef}
-        geometry={gridGeometry}
-        material={gridMaterial}
-        position={[0, -1.65, -2.2]}
-        rotation={[-1.08, 0.06, 0.14]}
-      />
-
-      {/* Suspended 3D depth particles */}
-      <points geometry={particleGeometry} material={particleMaterial} />
-    </group>
+    <mesh
+      ref={meshRef}
+      geometry={planeGeometry}
+      material={planeMaterial}
+      position={[0, 0, 0]}
+    />
   )
 }
 
@@ -320,8 +336,10 @@ export default function BackgroundSceneCanvas({ reducedMotion }) {
     targetY: 0,
     currentX: 0,
     currentY: 0,
-    velocity: 0,
+    hoverMix: 0,
     active: false,
+    initialized: false,
+    snappedLocal: false,
   })
   const scrollRef = useRef(0)
 
@@ -329,19 +347,16 @@ export default function BackgroundSceneCanvas({ reducedMotion }) {
     const handlePointerMove = (event) => {
       const width = window.innerWidth || 1
       const height = window.innerHeight || 1
-      const nextX = (event.clientX / width) * 2 - 1
-      const nextY = -((event.clientY / height) * 2 - 1)
-
-      const dx = nextX - pointerRef.current.targetX
-      const dy = nextY - pointerRef.current.targetY
-      const deltaMag = Math.min(Math.hypot(dx, dy) * 6.5, 1.5)
-
-      pointerRef.current.targetX = nextX
-      pointerRef.current.targetY = nextY
-      pointerRef.current.velocity = Math.min(
-        Math.max(pointerRef.current.velocity, deltaMag),
-        1.5,
-      )
+      const nx = (event.clientX / width) * 2 - 1
+      const ny = -((event.clientY / height) * 2 - 1)
+      pointerRef.current.targetX = nx
+      pointerRef.current.targetY = ny
+      if (!pointerRef.current.initialized) {
+        pointerRef.current.currentX = nx
+        pointerRef.current.currentY = ny
+        pointerRef.current.initialized = true
+        pointerRef.current.snappedLocal = false
+      }
       pointerRef.current.active = true
     }
 
@@ -369,11 +384,11 @@ export default function BackgroundSceneCanvas({ reducedMotion }) {
     <Canvas
       dpr={[1, 1.5]}
       frameloop={reducedMotion ? 'demand' : 'always'}
-      camera={{ position: [0, 1.85, 8.6], fov: 48, near: 0.1, far: 60 }}
+      camera={{ position: [0, 0, 8.2], fov: 44, near: 0.1, far: 40 }}
       gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
       className="h-full w-full"
     >
-      <DepthWaveField
+      <BulgingCodeField
         pointerRef={pointerRef}
         scrollRef={scrollRef}
         reducedMotion={reducedMotion}

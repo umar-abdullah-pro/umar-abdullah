@@ -25,9 +25,9 @@ class BackgroundErrorBoundary extends Component {
 }
 
 /**
- * Full-viewport interactive 3D wave & particle background layer.
- * Tracks cursor coordinates across the window without blocking scrolling or clicks,
- * and falls back cleanly on mobile viewports, reduced motion, or missing WebGL.
+ * Full-viewport hidden code-structure 3D layer that reveals and bulges outward
+ * wherever the cursor moves, falling back cleanly on compact viewports,
+ * reduced motion, or missing WebGL.
  */
 export function BackgroundScene() {
   const { prefersReducedMotion, isCompactViewport, webglSupported } =
@@ -60,14 +60,6 @@ export function BackgroundScene() {
           <BackgroundSceneCanvas reducedMotion={!isTabActive || prefersReducedMotion} />
         </Suspense>
       </BackgroundErrorBoundary>
-      {/* Subtle vertical vignette keeping top hero & footer contrast crisp */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(ellipse 88% 72% at 50% 42%, transparent 45%, rgba(11, 13, 12, 0.72) 100%)',
-        }}
-      />
     </div>
   )
 }

@@ -29,7 +29,6 @@ describe('portfolio data invariants', () => {
       'learnly',
     ])
     for (const project of PROJECTS) {
-      expect(project.isPlaceholder).toBe(false)
       expect(project.repoUrl).toMatch(/^https:\/\/github\.com\/umar-abdullah-pro\//)
       expect(project.demoUrl).toMatch(/^https:\/\//)
       expect(project.imageUrl).toBeTruthy()
