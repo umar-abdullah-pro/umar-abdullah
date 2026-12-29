@@ -1,9 +1,11 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { SiteHeader } from '@/components/SiteHeader'
 import { ContactFooter } from '@/components/ContactFooter'
 import { BackgroundScene } from '@/components/background/BackgroundScene'
 import { CustomCursor } from '@/components/CustomCursor'
+import { EntranceOverlay } from '@/components/entrance/EntranceOverlay'
+import { useScenePreferences } from '@/hooks/useScenePreferences'
 import { HomePage } from '@/pages/HomePage'
 import { ProjectDetailPage } from '@/pages/ProjectDetailPage'
 
@@ -35,21 +37,31 @@ function ScrollManager() {
 }
 
 export function AppRoutes() {
+  const { prefersReducedMotion, webglSupported } = useScenePreferences()
+  const [heroRevealed, setHeroRevealed] = useState(
+    () => prefersReducedMotion || !webglSupported,
+  )
+
+  const handleHeroReveal = useCallback(() => {
+    setHeroRevealed(true)
+  }, [])
+
   return (
     <div className="relative flex min-h-screen flex-col bg-canvas text-ink">
       <ScrollManager />
+      <EntranceOverlay onHeroReveal={handleHeroReveal} />
       <BackgroundScene />
       <CustomCursor />
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
       <div className="relative z-10 flex min-h-screen flex-col">
-        <SiteHeader />
+        <SiteHeader isRevealed={heroRevealed} />
         <main id="main-content" className="flex-1">
           <Routes>
-            <Route path="/" element={<HomePage />} />
+            <Route path="/" element={<HomePage isRevealed={heroRevealed} />} />
             <Route path="/projects/:slug" element={<ProjectDetailPage />} />
-            <Route path="*" element={<HomePage />} />
+            <Route path="*" element={<HomePage isRevealed={heroRevealed} />} />
           </Routes>
         </main>
         <ContactFooter />

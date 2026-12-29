@@ -189,6 +189,8 @@ describe('Portfolio application', () => {
         screen.queryByText(/end-to-end delivery|ai \/\/ full stack/i),
       ).not.toBeInTheDocument()
 
+      expect(screen.queryByTestId('entrance-overlay')).not.toBeInTheDocument()
+
       const menuButton = screen.getByRole('button', {
         name: /open navigation menu/i,
       })
@@ -233,6 +235,43 @@ describe('Portfolio application', () => {
       expect(screen.getByText('EXPLORE')).toBeInTheDocument()
     } finally {
       document.documentElement.classList.remove('custom-cursor-active')
+      window.matchMedia = originalMatchMedia
+    }
+  })
+
+  it('renders entrance overlay when WebGL is available and dismisses cleanly on Skip', async () => {
+    const originalMatchMedia = window.matchMedia
+    window.matchMedia = vi.fn().mockImplementation((query) => ({
+      matches: query.includes('max-width: 767px'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }))
+
+    vi.stubGlobal('WebGL2RenderingContext', function WebGL2RenderingContext() {})
+    const getContextSpy = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockImplementation((type) => (type === 'webgl2' ? {} : null))
+
+    try {
+      const user = userEvent.setup()
+      renderAtRoute('/')
+
+      expect(screen.getByTestId('entrance-overlay')).toBeInTheDocument()
+      expect(screen.getByText(/initializing \/\/ 3d core/i)).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: /skip/i }))
+      expect(screen.queryByTestId('entrance-overlay')).not.toBeInTheDocument()
+      expect(
+        screen.getByRole('heading', { level: 1, name: /mohd umar abdullah/i }),
+      ).toBeInTheDocument()
+    } finally {
+      getContextSpy.mockRestore()
+      vi.unstubAllGlobals()
       window.matchMedia = originalMatchMedia
     }
   })

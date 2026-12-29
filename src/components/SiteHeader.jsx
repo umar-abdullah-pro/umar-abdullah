@@ -19,11 +19,16 @@ const NAV_ITEMS = [
   { label: 'Contact', to: '/#contact' },
 ]
 
-export function SiteHeader() {
+export function SiteHeader({ isRevealed = true }) {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
-    <header className="sticky top-0 z-40 border-b border-rule/80 bg-canvas/88 backdrop-blur-md">
+    <header
+      className={[
+        'sticky top-0 z-40 border-b border-rule/80 bg-canvas/88 backdrop-blur-md transition-all duration-700 ease-out',
+        isRevealed ? 'translate-y-0 opacity-100' : '-translate-y-4 opacity-0',
+      ].join(' ')}
+    >
       <div className="site-frame flex h-16 items-center justify-between gap-4">
         <Link
           to="/"

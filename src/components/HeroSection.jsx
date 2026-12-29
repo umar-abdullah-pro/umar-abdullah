@@ -3,7 +3,9 @@ import { PROFILE } from '@/data/portfolio'
 import { Button } from '@/components/ui/button'
 import { HeroArtwork } from '@/components/hero/HeroArtwork'
 
-export function HeroSection() {
+export function HeroSection({ isRevealed = true }) {
+  const stageClass = isRevealed ? 'hero-stage-visible' : 'hero-stage-hidden'
+
   return (
     <section
       aria-labelledby="hero-heading"
@@ -11,7 +13,10 @@ export function HeroSection() {
     >
       <div className="site-frame grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
         <div className="relative z-10 flex flex-col items-start gap-6">
-          <div className="relative inline-flex flex-wrap items-center gap-2.5 rounded-xs border border-rule border-l-2 border-l-signal bg-panel/80 px-3.5 py-2 backdrop-blur-sm">
+          <div
+            style={{ transitionDelay: isRevealed ? '60ms' : '0ms' }}
+            className={`hero-stage-item ${stageClass} relative inline-flex flex-wrap items-center gap-2.5 rounded-xs border border-rule border-l-2 border-l-signal bg-panel/80 px-3.5 py-2 backdrop-blur-sm`}
+          >
             <span
               aria-hidden="true"
               className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-signal"
@@ -24,7 +29,10 @@ export function HeroSection() {
             </span>
           </div>
 
-          <div className="space-y-3">
+          <div
+            style={{ transitionDelay: isRevealed ? '140ms' : '0ms' }}
+            className={`hero-stage-item ${stageClass} space-y-3`}
+          >
             <p className="font-mono text-xs uppercase tracking-[0.18em] text-signal sm:text-sm">
               01 // {PROFILE.role}
             </p>
@@ -36,11 +44,17 @@ export function HeroSection() {
             </h1>
           </div>
 
-          <p className="max-w-xl text-base leading-relaxed text-ink-muted sm:text-lg">
+          <p
+            style={{ transitionDelay: isRevealed ? '220ms' : '0ms' }}
+            className={`hero-stage-item ${stageClass} max-w-xl text-base leading-relaxed text-ink-muted sm:text-lg`}
+          >
             {PROFILE.positioning}
           </p>
 
-          <div className="flex flex-wrap items-center gap-3.5 pt-2">
+          <div
+            style={{ transitionDelay: isRevealed ? '300ms' : '0ms' }}
+            className={`hero-stage-item ${stageClass} flex flex-wrap items-center gap-3.5 pt-2`}
+          >
             <Button
               asChild
               size="lg"
@@ -67,14 +81,20 @@ export function HeroSection() {
           <a
             href="#work"
             data-cursor-label="SCROLL"
-            className="mt-4 hidden items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-ink-muted transition-colors hover:text-signal lg:inline-flex"
+            style={{ transitionDelay: isRevealed ? '380ms' : '0ms' }}
+            className={`hero-stage-item ${stageClass} mt-4 hidden items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-ink-muted transition-colors hover:text-signal lg:inline-flex`}
           >
             <ArrowDownRight className="size-3.5 text-signal" aria-hidden="true" />
             <span>Scroll to selected work</span>
           </a>
         </div>
 
-        <HeroArtwork />
+        <div
+          style={{ transitionDelay: isRevealed ? '180ms' : '0ms' }}
+          className={`hero-stage-item ${stageClass}`}
+        >
+          <HeroArtwork />
+        </div>
       </div>
     </section>
   )
