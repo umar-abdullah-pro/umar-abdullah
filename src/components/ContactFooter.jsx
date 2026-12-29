@@ -2,6 +2,7 @@ import { ArrowUpRight } from 'lucide-react'
 import { PROFILE, SOCIAL_LINKS } from '@/data/portfolio'
 import { Button } from '@/components/ui/button'
 import { SocialIcon } from '@/components/SocialIcons'
+import { Reveal3D } from '@/components/motion/Reveal3D'
 
 export function ContactFooter() {
   const currentYear = new Date().getFullYear()
@@ -10,7 +11,7 @@ export function ContactFooter() {
     <footer id="contact" aria-labelledby="contact-heading" className="py-16 sm:py-24">
       <div className="site-frame space-y-12">
         <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
-          <div className="space-y-5">
+          <Reveal3D direction="left" className="space-y-5">
             <p className="font-mono text-xs uppercase tracking-[0.18em] text-signal">
               05 // Contact
             </p>
@@ -35,9 +36,9 @@ export function ContactFooter() {
                 </a>
               </Button>
             </div>
-          </div>
+          </Reveal3D>
 
-          <div className="flex flex-col gap-3">
+          <Reveal3D direction="right" delay={100} className="flex flex-col gap-3">
             {SOCIAL_LINKS.map((link) => {
               const isExternal = link.kind !== 'email'
               return (
@@ -67,7 +68,7 @@ export function ContactFooter() {
                 </a>
               )
             })}
-          </div>
+          </Reveal3D>
         </div>
 
         <div className="flex flex-col justify-between gap-3 border-t border-rule pt-8 font-mono text-xs uppercase tracking-[0.12em] text-ink-muted sm:flex-row sm:items-center">

@@ -5,6 +5,10 @@ import { ContactFooter } from '@/components/ContactFooter'
 import { BackgroundScene } from '@/components/background/BackgroundScene'
 import { CustomCursor } from '@/components/CustomCursor'
 import { EntranceOverlay } from '@/components/entrance/EntranceOverlay'
+import {
+  PageTransitionShell,
+  RouteTransition3D,
+} from '@/components/motion/RouteTransition3D'
 import { useScenePreferences } from '@/hooks/useScenePreferences'
 import { HomePage } from '@/pages/HomePage'
 import { ProjectDetailPage } from '@/pages/ProjectDetailPage'
@@ -57,6 +61,7 @@ export function AppRoutes() {
         onHeroReveal={handleHeroReveal}
         onComplete={handleIntroComplete}
       />
+      <RouteTransition3D />
       {introComplete && <BackgroundScene />}
       <CustomCursor />
       <a href="#main-content" className="skip-link">
@@ -65,27 +70,29 @@ export function AppRoutes() {
       <div className="relative z-10 flex min-h-screen flex-col">
         <SiteHeader isRevealed={heroRevealed} />
         <main id="main-content" className="flex-1">
-          <Routes>
-            <Route
-              path="/"
-              element={
-                <HomePage
-                  isRevealed={heroRevealed}
-                  scenesActive={introComplete}
-                />
-              }
-            />
-            <Route path="/projects/:slug" element={<ProjectDetailPage />} />
-            <Route
-              path="*"
-              element={
-                <HomePage
-                  isRevealed={heroRevealed}
-                  scenesActive={introComplete}
-                />
-              }
-            />
-          </Routes>
+          <PageTransitionShell>
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <HomePage
+                    isRevealed={heroRevealed}
+                    scenesActive={introComplete}
+                  />
+                }
+              />
+              <Route path="/projects/:slug" element={<ProjectDetailPage />} />
+              <Route
+                path="*"
+                element={
+                  <HomePage
+                    isRevealed={heroRevealed}
+                    scenesActive={introComplete}
+                  />
+                }
+              />
+            </Routes>
+          </PageTransitionShell>
         </main>
         <ContactFooter />
       </div>

@@ -4,6 +4,7 @@ import { SKILL_GROUPS } from '@/data/portfolio'
 import { SceneViewport } from '@/components/three/SceneViewport'
 import { SkillsFallback } from '@/components/skills/SkillsFallback'
 import { useScenePreferences } from '@/hooks/useScenePreferences'
+import { Reveal3D } from '@/components/motion/Reveal3D'
 
 const SkillsSceneCanvas = lazy(() =>
   import('@/components/skills/SkillsSceneCanvas'),
@@ -48,7 +49,7 @@ export function SkillsSection({ scenesActive = true }) {
   return (
     <section id="skills" aria-labelledby="skills-heading" className="border-b border-rule py-16 sm:py-24">
       <div className="site-frame space-y-8">
-        <div className="flex flex-col justify-between gap-4 border-b border-rule pb-6 sm:flex-row sm:items-end">
+        <Reveal3D className="flex flex-col justify-between gap-4 border-b border-rule pb-6 sm:flex-row sm:items-end">
           <div className="space-y-2">
             <p className="font-mono text-xs uppercase tracking-[0.18em] text-signal">
               04 // Technical Stack
@@ -92,7 +93,7 @@ export function SkillsSection({ scenesActive = true }) {
               </div>
             )}
           </div>
-        </div>
+        </Reveal3D>
 
         {/* Category filter chips */}
         <div

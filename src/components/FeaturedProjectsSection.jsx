@@ -11,6 +11,8 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { ProjectCover } from '@/components/ProjectCover'
+import { Reveal3D } from '@/components/motion/Reveal3D'
+import { Tilt3DCard } from '@/components/motion/Tilt3DCard'
 
 const SCATTER_PLACEMENTS = [
   'self-start md:ml-[2%] lg:ml-[5%] md:rotate-[-2.5deg]',
@@ -104,7 +106,7 @@ export function FeaturedProjectsSection() {
   return (
     <section id="work" aria-labelledby="work-heading" className="border-b border-rule py-16 sm:py-24">
       <div className="site-frame space-y-10">
-        <div className="flex flex-col justify-between gap-4 border-b border-rule pb-6 sm:flex-row sm:items-end">
+        <Reveal3D className="flex flex-col justify-between gap-4 border-b border-rule pb-6 sm:flex-row sm:items-end">
           <div className="space-y-2">
             <p className="font-mono text-xs uppercase tracking-[0.18em] text-signal">
               02 // Selected Work
@@ -120,7 +122,7 @@ export function FeaturedProjectsSection() {
           <p className="font-mono text-xs uppercase tracking-[0.14em] text-ink-muted">
             0{PROJECTS.length} Case Studies
           </p>
-        </div>
+        </Reveal3D>
 
         <div
           ref={stageRef}
@@ -165,7 +167,9 @@ export function FeaturedProjectsSection() {
                 SCATTER_PLACEMENTS[index % SCATTER_PLACEMENTS.length],
               ].join(' ')}
             >
-              <Card className="group flex flex-col overflow-hidden rounded-lg border-rule bg-panel/90 py-0 shadow-[0_20px_50px_rgba(0,0,0,0.45)] backdrop-blur-sm transition-colors hover:border-signal/60 hover:bg-panel-hover/95">
+              <Reveal3D delay={index * 90} direction={index % 2 === 0 ? 'left' : 'right'}>
+                <Tilt3DCard maxTilt={7}>
+                  <Card className="group flex flex-col overflow-hidden rounded-lg border-rule bg-panel/90 py-0 shadow-[0_20px_50px_rgba(0,0,0,0.45)] backdrop-blur-sm transition-colors hover:border-signal/60 hover:bg-panel-hover/95">
                 <Link
                   to={`/projects/${project.slug}`}
                   aria-label={`Open ${project.title} case study`}
@@ -255,7 +259,9 @@ export function FeaturedProjectsSection() {
                     </div>
                   )}
                 </CardFooter>
-              </Card>
+                  </Card>
+                </Tilt3DCard>
+              </Reveal3D>
             </div>
           ))}
         </div>

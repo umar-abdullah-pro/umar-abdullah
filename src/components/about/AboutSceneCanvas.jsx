@@ -8,6 +8,7 @@ function SystemArchitectureCore() {
   const innerPolyRef = useRef(null)
   const ringOneRef = useRef(null)
   const ringTwoRef = useRef(null)
+  const scrollStateRef = useRef({ y: 0, smoothedY: 0 })
 
   const cubeGeo = useMemo(() => new THREE.BoxGeometry(1.74, 1.74, 1.74), [])
   const cubeEdgesGeo = useMemo(() => new THREE.EdgesGeometry(cubeGeo), [cubeGeo])
@@ -15,7 +16,14 @@ function SystemArchitectureCore() {
   const polyEdgesGeo = useMemo(() => new THREE.EdgesGeometry(polyGeo), [polyGeo])
 
   useEffect(() => {
+    const handleScroll = () => {
+      scrollStateRef.current.y = window.scrollY || 0
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    handleScroll()
+
     return () => {
+      window.removeEventListener('scroll', handleScroll)
       cubeGeo.dispose()
       cubeEdgesGeo.dispose()
       polyGeo.dispose()
@@ -25,39 +33,44 @@ function SystemArchitectureCore() {
 
   useFrame((state, delta) => {
     const clampedDelta = Math.min(delta, 0.05)
+    const s = scrollStateRef.current
+    const prevSmoothed = s.smoothedY
+    s.smoothedY = THREE.MathUtils.lerp(s.smoothedY, s.y, 0.1)
+    const scrollImpulse = (s.smoothedY - prevSmoothed) * 0.0032
+    const scrollWave = Math.sin(s.smoothedY * 0.0028)
 
     if (rigRef.current) {
-      rigRef.current.rotation.y += clampedDelta * 0.12
-      const targetX = state.pointer.y * 0.18
-      const targetZ = -state.pointer.x * 0.14
+      rigRef.current.rotation.y += clampedDelta * 0.12 + scrollImpulse
+      const targetX = state.pointer.y * 0.18 + scrollWave * 0.24
+      const targetZ = -state.pointer.x * 0.14 - scrollWave * 0.14
       rigRef.current.rotation.x = THREE.MathUtils.lerp(
         rigRef.current.rotation.x,
         0.24 + targetX,
-        0.05,
+        0.06,
       )
       rigRef.current.rotation.z = THREE.MathUtils.lerp(
         rigRef.current.rotation.z,
         targetZ,
-        0.05,
+        0.06,
       )
     }
 
     if (outerCubeRef.current) {
-      outerCubeRef.current.rotation.x += clampedDelta * 0.16
-      outerCubeRef.current.rotation.y -= clampedDelta * 0.11
+      outerCubeRef.current.rotation.x += clampedDelta * 0.16 + scrollImpulse * 1.3
+      outerCubeRef.current.rotation.y -= clampedDelta * 0.11 + scrollImpulse * 0.9
     }
 
     if (innerPolyRef.current) {
-      innerPolyRef.current.rotation.y += clampedDelta * 0.22
+      innerPolyRef.current.rotation.y += clampedDelta * 0.22 + scrollImpulse * 1.8
       innerPolyRef.current.rotation.z -= clampedDelta * 0.09
     }
 
     if (ringOneRef.current) {
-      ringOneRef.current.rotation.z += clampedDelta * 0.2
+      ringOneRef.current.rotation.z += clampedDelta * 0.2 + scrollImpulse * 1.5
     }
 
     if (ringTwoRef.current) {
-      ringTwoRef.current.rotation.z -= clampedDelta * 0.14
+      ringTwoRef.current.rotation.z -= clampedDelta * 0.14 + scrollImpulse * 1.2
     }
   })
 

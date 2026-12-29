@@ -10,6 +10,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { ProjectCover } from '@/components/ProjectCover'
+import { Reveal3D } from '@/components/motion/Reveal3D'
+import { Tilt3DCard } from '@/components/motion/Tilt3DCard'
 
 export function ProjectDetailPage() {
   const { slug } = useParams()
@@ -167,25 +169,33 @@ export function ProjectDetailPage() {
           </div>
         </header>
 
-        <div className="overflow-hidden rounded-lg border border-rule bg-panel/85 backdrop-blur-sm">
-          <ProjectCover project={project} className="aspect-[16/8.2]" />
-        </div>
+        <Reveal3D direction="depth">
+          <Tilt3DCard maxTilt={5}>
+            <div className="overflow-hidden rounded-lg border border-rule bg-panel/85 backdrop-blur-sm">
+              <ProjectCover project={project} className="aspect-[16/8.2]" />
+            </div>
+          </Tilt3DCard>
+        </Reveal3D>
 
         <Separator className="bg-rule" />
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {caseStudyBlocks.map((block) => (
-            <section
+          {caseStudyBlocks.map((block, idx) => (
+            <Reveal3D
               key={block.number}
-              className="flex flex-col gap-3 rounded-lg border border-rule bg-panel/85 p-6 backdrop-blur-sm"
+              delay={idx * 75}
+              direction={idx % 2 === 0 ? 'left' : 'right'}
+              className="h-full"
             >
-              <span className="font-mono text-xs uppercase tracking-[0.14em] text-signal">
-                {block.number} // {block.heading}
-              </span>
-              <p className="text-sm leading-relaxed text-ink-muted sm:text-base">
-                {block.body}
-              </p>
-            </section>
+              <section className="flex h-full flex-col gap-3 rounded-lg border border-rule bg-panel/85 p-6 backdrop-blur-sm">
+                <span className="font-mono text-xs uppercase tracking-[0.14em] text-signal">
+                  {block.number} // {block.heading}
+                </span>
+                <p className="text-sm leading-relaxed text-ink-muted sm:text-base">
+                  {block.body}
+                </p>
+              </section>
+            </Reveal3D>
           ))}
         </div>
 
@@ -196,37 +206,45 @@ export function ProjectDetailPage() {
           className="grid grid-cols-1 gap-4 sm:grid-cols-2"
         >
           {previous ? (
-            <Link
-              to={`/projects/${previous.slug}`}
-              data-cursor-label="PREV"
-              className="group flex flex-col gap-1.5 rounded-lg border border-rule bg-panel/85 p-5 backdrop-blur-sm transition-colors hover:border-signal/60 hover:bg-panel-hover"
-            >
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted group-hover:text-signal">
-                <ArrowLeft className="size-3.5" aria-hidden="true" />
-                Previous case study
-              </span>
-              <span className="font-display-editorial text-xl font-bold uppercase text-ink sm:text-2xl">
-                {previous.title}
-              </span>
-            </Link>
+            <Reveal3D direction="left">
+              <Tilt3DCard maxTilt={5}>
+                <Link
+                  to={`/projects/${previous.slug}`}
+                  data-cursor-label="PREV"
+                  className="group flex flex-col gap-1.5 rounded-lg border border-rule bg-panel/85 p-5 backdrop-blur-sm transition-colors hover:border-signal/60 hover:bg-panel-hover"
+                >
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted group-hover:text-signal">
+                    <ArrowLeft className="size-3.5" aria-hidden="true" />
+                    Previous case study
+                  </span>
+                  <span className="font-display-editorial text-xl font-bold uppercase text-ink sm:text-2xl">
+                    {previous.title}
+                  </span>
+                </Link>
+              </Tilt3DCard>
+            </Reveal3D>
           ) : (
             <div />
           )}
 
           {next && (
-            <Link
-              to={`/projects/${next.slug}`}
-              data-cursor-label="NEXT"
-              className="group flex flex-col items-start gap-1.5 rounded-lg border border-rule bg-panel/85 p-5 text-left backdrop-blur-sm transition-colors hover:border-signal/60 hover:bg-panel-hover sm:items-end sm:text-right"
-            >
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted group-hover:text-signal">
-                Next case study
-                <ArrowRight className="size-3.5" aria-hidden="true" />
-              </span>
-              <span className="font-display-editorial text-xl font-bold uppercase text-ink sm:text-2xl">
-                {next.title}
-              </span>
-            </Link>
+            <Reveal3D direction="right" delay={70}>
+              <Tilt3DCard maxTilt={5}>
+                <Link
+                  to={`/projects/${next.slug}`}
+                  data-cursor-label="NEXT"
+                  className="group flex flex-col items-start gap-1.5 rounded-lg border border-rule bg-panel/85 p-5 text-left backdrop-blur-sm transition-colors hover:border-signal/60 hover:bg-panel-hover sm:items-end sm:text-right"
+                >
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted group-hover:text-signal">
+                    Next case study
+                    <ArrowRight className="size-3.5" aria-hidden="true" />
+                  </span>
+                  <span className="font-display-editorial text-xl font-bold uppercase text-ink sm:text-2xl">
+                    {next.title}
+                  </span>
+                </Link>
+              </Tilt3DCard>
+            </Reveal3D>
           )}
         </nav>
       </div>

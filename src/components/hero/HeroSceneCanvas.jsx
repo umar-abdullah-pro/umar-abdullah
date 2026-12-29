@@ -7,12 +7,20 @@ function IntelligenceCore() {
   const ringOneRef = useRef(null)
   const ringTwoRef = useRef(null)
   const ringThreeRef = useRef(null)
+  const scrollStateRef = useRef({ y: 0, smoothedY: 0 })
 
   const coreWireGeo = useMemo(() => new THREE.IcosahedronGeometry(1.18, 1), [])
   const coreEdgesGeo = useMemo(() => new THREE.EdgesGeometry(coreWireGeo), [coreWireGeo])
 
   useEffect(() => {
+    const handleScroll = () => {
+      scrollStateRef.current.y = window.scrollY || 0
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    handleScroll()
+
     return () => {
+      window.removeEventListener('scroll', handleScroll)
       coreWireGeo.dispose()
       coreEdgesGeo.dispose()
     }
@@ -20,32 +28,39 @@ function IntelligenceCore() {
 
   useFrame((state, delta) => {
     const clampedDelta = Math.min(delta, 0.05)
+    const s = scrollStateRef.current
+    const prevSmoothed = s.smoothedY
+    s.smoothedY = THREE.MathUtils.lerp(s.smoothedY, s.y, 0.1)
+    const scrollRatio = Math.min(s.smoothedY / 900, 1.5)
+    const scrollImpulse = (s.smoothedY - prevSmoothed) * 0.0028
 
     if (rigRef.current) {
-      rigRef.current.rotation.y += clampedDelta * 0.14
+      rigRef.current.rotation.y += clampedDelta * 0.14 + scrollImpulse
 
-      const targetX = state.pointer.y * 0.16
-      const targetZ = -state.pointer.x * 0.12
+      const targetX = state.pointer.y * 0.16 + scrollRatio * 0.34
+      const targetZ = -state.pointer.x * 0.12 + scrollRatio * 0.14
       rigRef.current.rotation.x = THREE.MathUtils.lerp(
         rigRef.current.rotation.x,
         0.18 + targetX,
-        0.05,
+        0.06,
       )
       rigRef.current.rotation.z = THREE.MathUtils.lerp(
         rigRef.current.rotation.z,
         targetZ,
-        0.05,
+        0.06,
       )
+      const scale = Math.max(0.84, 1 - scrollRatio * 0.12)
+      rigRef.current.scale.setScalar(scale)
     }
 
     if (ringOneRef.current) {
-      ringOneRef.current.rotation.z += clampedDelta * 0.18
+      ringOneRef.current.rotation.z += clampedDelta * 0.18 + scrollImpulse * 1.6
     }
     if (ringTwoRef.current) {
-      ringTwoRef.current.rotation.z -= clampedDelta * 0.12
+      ringTwoRef.current.rotation.z -= clampedDelta * 0.12 + scrollImpulse * 1.2
     }
     if (ringThreeRef.current) {
-      ringThreeRef.current.rotation.z += clampedDelta * 0.09
+      ringThreeRef.current.rotation.z += clampedDelta * 0.09 + scrollImpulse * 1.4
     }
   })
 
