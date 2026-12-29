@@ -6,8 +6,9 @@ const EntranceSceneCanvas = lazy(() =>
   import('@/components/entrance/EntranceSceneCanvas'),
 )
 
-const INTRO_DURATION_MS = 2350
+const INTRO_DURATION_MS = 2300
 const HERO_REVEAL_AT = 0.68
+const SCENE_WARMUP_TIMEOUT_MS = 650
 
 class EntranceErrorBoundary extends Component {
   constructor(props) {
@@ -28,9 +29,9 @@ class EntranceErrorBoundary extends Component {
 }
 
 /**
- * High-craft 3D portal warp & core ignition entrance sequence.
- * Automatically disables for reduced-motion or non-WebGL environments,
- * triggers hero materialization mid-portal-open, and cleanly unmounts once done.
+ * High-craft 3D portal warp & core ignition entrance sequence for desktop and mobile.
+ * Waits for WebGL scene compilation before running the timeline, updates HUD via refs
+ * (zero 60fps React re-renders), and unmounts completely once finished.
  */
 export function EntranceOverlay({ onHeroReveal, onComplete }) {
   const { prefersReducedMotion, isCompactViewport, webglSupported } =
@@ -38,12 +39,17 @@ export function EntranceOverlay({ onHeroReveal, onComplete }) {
 
   const shouldAnimate = !prefersReducedMotion && webglSupported
   const [dismissed, setDismissed] = useState(() => !shouldAnimate)
-  const [percent, setPercent] = useState(0)
   const [isClosing, setIsClosing] = useState(false)
 
   const progressRef = useRef(0)
+  const sceneReadyRef = useRef(false)
+  const startTimeRef = useRef(0)
   const heroRevealedRef = useRef(false)
   const finishedRef = useRef(false)
+
+  const statusTextRef = useRef(null)
+  const percentTextRef = useRef(null)
+  const barFillRef = useRef(null)
 
   const triggerHeroReveal = useCallback(() => {
     if (!heroRevealedRef.current) {
@@ -61,6 +67,13 @@ export function EntranceOverlay({ onHeroReveal, onComplete }) {
     onComplete?.()
   }, [onComplete, triggerHeroReveal])
 
+  const handleSceneReady = useCallback(() => {
+    if (!sceneReadyRef.current) {
+      sceneReadyRef.current = true
+      startTimeRef.current = performance.now()
+    }
+  }, [])
+
   useEffect(() => {
     if (!shouldAnimate) {
       triggerHeroReveal()
@@ -69,19 +82,43 @@ export function EntranceOverlay({ onHeroReveal, onComplete }) {
     }
 
     let rafId = 0
-    const start = performance.now()
-    const duration = isCompactViewport ? 1250 : INTRO_DURATION_MS
+    const mountedAt = performance.now()
 
     const tick = (now) => {
       if (finishedRef.current) return
-      const elapsed = now - start
-      const progress = Math.min(elapsed / duration, 1)
+
+      // Wait briefly for Three.js shader warmup so frame 0 starts smoothly without jumps
+      if (!sceneReadyRef.current) {
+        if (now - mountedAt >= SCENE_WARMUP_TIMEOUT_MS) {
+          sceneReadyRef.current = true
+          startTimeRef.current = now
+        } else {
+          rafId = window.requestAnimationFrame(tick)
+          return
+        }
+      }
+
+      const elapsed = now - startTimeRef.current
+      const progress = Math.min(elapsed / INTRO_DURATION_MS, 1)
       progressRef.current = progress
 
-      const nextPct = Math.min(100, Math.round(Math.min(progress / 0.72, 1) * 100))
-      setPercent((prev) => (prev === nextPct ? prev : nextPct))
+      const pct = Math.min(100, Math.round(Math.min(progress / 0.68, 1) * 100))
 
-      if (progress >= HERO_REVEAL_AT) {
+      // Mutate HUD DOM directly via refs to eliminate React re-render stutter
+      if (percentTextRef.current) {
+        percentTextRef.current.textContent = `${String(pct).padStart(3, '0')}%`
+      }
+      if (barFillRef.current) {
+        barFillRef.current.style.transform = `scaleX(${pct / 100})`
+      }
+      if (statusTextRef.current) {
+        const nextStatus = pct < 100 ? 'INITIALIZING // 3D CORE' : 'SIGNAL // LOCKED'
+        if (statusTextRef.current.textContent !== nextStatus) {
+          statusTextRef.current.textContent = nextStatus
+        }
+      }
+
+      if (progress >= HERO_REVEAL_AT && !heroRevealedRef.current) {
         setIsClosing(true)
         triggerHeroReveal()
       }
@@ -106,7 +143,7 @@ export function EntranceOverlay({ onHeroReveal, onComplete }) {
       window.removeEventListener('keydown', handleKeyDown)
       if (rafId) window.cancelAnimationFrame(rafId)
     }
-  }, [shouldAnimate, isCompactViewport, finishImmediately, triggerHeroReveal, onComplete])
+  }, [shouldAnimate, finishImmediately, triggerHeroReveal, onComplete])
 
   if (dismissed || !shouldAnimate) {
     return null
@@ -117,23 +154,21 @@ export function EntranceOverlay({ onHeroReveal, onComplete }) {
       data-testid="entrance-overlay"
       role="presentation"
       className={[
-        'fixed inset-0 z-[90] flex flex-col justify-between overflow-hidden bg-canvas transition-all duration-700 ease-out',
-        isClosing ? 'pointer-events-none opacity-0 scale-[1.06]' : 'opacity-100 scale-100',
+        'fixed inset-0 z-[90] flex flex-col justify-between overflow-hidden bg-canvas will-change-[opacity,transform] transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]',
+        isClosing ? 'pointer-events-none opacity-0 scale-[1.05]' : 'opacity-100 scale-100',
       ].join(' ')}
     >
-      {/* 3D Portal Tunnel Canvas (desktop) or crisp CSS 3D fallback (compact mobile) */}
+      {/* 3D Portal Tunnel Canvas on both desktop and mobile */}
       <div className="pointer-events-none absolute inset-0">
-        {!isCompactViewport ? (
-          <EntranceErrorBoundary>
-            <Suspense fallback={null}>
-              <EntranceSceneCanvas progressRef={progressRef} />
-            </Suspense>
-          </EntranceErrorBoundary>
-        ) : (
-          <div className="flex h-full w-full items-center justify-center">
-            <div className="h-36 w-36 animate-ping rounded-full border border-signal/50" />
-          </div>
-        )}
+        <EntranceErrorBoundary>
+          <Suspense fallback={null}>
+            <EntranceSceneCanvas
+              progressRef={progressRef}
+              isMobile={isCompactViewport}
+              onReady={handleSceneReady}
+            />
+          </Suspense>
+        </EntranceErrorBoundary>
       </div>
 
       {/* Top HUD bar */}
@@ -153,7 +188,7 @@ export function EntranceOverlay({ onHeroReveal, onComplete }) {
           type="button"
           onClick={finishImmediately}
           data-cursor-label="SKIP"
-          className="rounded-xs border border-rule bg-panel/85 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted backdrop-blur-sm transition-colors hover:border-signal/70 hover:text-signal"
+          className="rounded-xs border border-rule bg-panel/85 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted transition-colors hover:border-signal/70 hover:text-signal"
         >
           Skip [Esc]
         </button>
@@ -162,17 +197,21 @@ export function EntranceOverlay({ onHeroReveal, onComplete }) {
       {/* Bottom Telemetry Bar */}
       <div className="relative z-10 flex flex-col gap-3 px-6 pb-6 sm:px-10 sm:pb-8">
         <div className="flex items-end justify-between gap-4 font-mono text-[11px] uppercase tracking-[0.16em]">
-          <span className="text-signal">
-            {percent < 100 ? 'INITIALIZING // 3D CORE' : 'SIGNAL // LOCKED'}
+          <span ref={statusTextRef} className="text-signal">
+            INITIALIZING // 3D CORE
           </span>
-          <span className="text-xl font-semibold tabular-nums text-ink sm:text-2xl">
-            {String(percent).padStart(3, '0')}%
+          <span
+            ref={percentTextRef}
+            className="text-xl font-semibold tabular-nums text-ink sm:text-2xl"
+          >
+            000%
           </span>
         </div>
         <div className="h-px w-full overflow-hidden bg-rule/80">
           <div
-            className="h-full bg-signal transition-[width] duration-75 ease-linear"
-            style={{ width: `${percent}%` }}
+            ref={barFillRef}
+            className="h-full w-full origin-left bg-signal will-change-transform"
+            style={{ transform: 'scaleX(0)' }}
           />
         </div>
       </div>

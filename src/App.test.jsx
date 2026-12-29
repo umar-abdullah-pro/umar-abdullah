@@ -1,8 +1,18 @@
+import { useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import AppRoutes from '@/App'
+
+vi.mock('@/components/entrance/EntranceSceneCanvas', () => ({
+  default: function MockEntranceSceneCanvas({ onReady }) {
+    useEffect(() => {
+      onReady?.()
+    }, [onReady])
+    return <div data-testid="entrance-canvas-stub" />
+  },
+}))
 
 function renderAtRoute(initialRoute) {
   return render(
@@ -242,7 +252,7 @@ describe('Portfolio application', () => {
   it('renders entrance overlay when WebGL is available and dismisses cleanly on Skip', async () => {
     const originalMatchMedia = window.matchMedia
     window.matchMedia = vi.fn().mockImplementation((query) => ({
-      matches: query.includes('max-width: 767px'),
+      matches: false,
       media: query,
       onchange: null,
       addListener: vi.fn(),
@@ -262,6 +272,7 @@ describe('Portfolio application', () => {
       renderAtRoute('/')
 
       expect(screen.getByTestId('entrance-overlay')).toBeInTheDocument()
+      expect(await screen.findByTestId('entrance-canvas-stub')).toBeInTheDocument()
       expect(screen.getByText(/initializing \/\/ 3d core/i)).toBeInTheDocument()
 
       await user.click(screen.getByRole('button', { name: /skip/i }))

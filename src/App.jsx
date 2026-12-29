@@ -38,19 +38,26 @@ function ScrollManager() {
 
 export function AppRoutes() {
   const { prefersReducedMotion, webglSupported } = useScenePreferences()
-  const [heroRevealed, setHeroRevealed] = useState(
-    () => prefersReducedMotion || !webglSupported,
-  )
+  const initialDone = prefersReducedMotion || !webglSupported
+  const [heroRevealed, setHeroRevealed] = useState(initialDone)
+  const [introComplete, setIntroComplete] = useState(initialDone)
 
   const handleHeroReveal = useCallback(() => {
     setHeroRevealed(true)
   }, [])
 
+  const handleIntroComplete = useCallback(() => {
+    setIntroComplete(true)
+  }, [])
+
   return (
     <div className="relative flex min-h-screen flex-col bg-canvas text-ink">
       <ScrollManager />
-      <EntranceOverlay onHeroReveal={handleHeroReveal} />
-      <BackgroundScene />
+      <EntranceOverlay
+        onHeroReveal={handleHeroReveal}
+        onComplete={handleIntroComplete}
+      />
+      {introComplete && <BackgroundScene />}
       <CustomCursor />
       <a href="#main-content" className="skip-link">
         Skip to content
@@ -59,9 +66,25 @@ export function AppRoutes() {
         <SiteHeader isRevealed={heroRevealed} />
         <main id="main-content" className="flex-1">
           <Routes>
-            <Route path="/" element={<HomePage isRevealed={heroRevealed} />} />
+            <Route
+              path="/"
+              element={
+                <HomePage
+                  isRevealed={heroRevealed}
+                  scenesActive={introComplete}
+                />
+              }
+            />
             <Route path="/projects/:slug" element={<ProjectDetailPage />} />
-            <Route path="*" element={<HomePage isRevealed={heroRevealed} />} />
+            <Route
+              path="*"
+              element={
+                <HomePage
+                  isRevealed={heroRevealed}
+                  scenesActive={introComplete}
+                />
+              }
+            />
           </Routes>
         </main>
         <ContactFooter />

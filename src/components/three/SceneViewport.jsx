@@ -30,6 +30,8 @@ export function SceneViewport({
   renderCanvas,
   forceFallback = false,
   decorativeFallback = true,
+  allowCompact = false,
+  deferMount = false,
 }) {
   const containerRef = useRef(null)
   const [isVisible, setIsVisible] = useState(true)
@@ -63,7 +65,11 @@ export function SceneViewport({
   }, [])
 
   const shouldRender3D =
-    !forceFallback && webglSupported && !isCompactViewport && !prefersReducedMotion
+    !deferMount &&
+    !forceFallback &&
+    webglSupported &&
+    (allowCompact || !isCompactViewport) &&
+    !prefersReducedMotion
   const fallbackNode = renderFallback({ prefersReducedMotion })
 
   const isHidden = shouldRender3D || decorativeFallback

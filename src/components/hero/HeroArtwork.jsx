@@ -4,10 +4,12 @@ import { SceneViewport } from '@/components/three/SceneViewport'
 
 const HeroSceneCanvas = lazy(() => import('@/components/hero/HeroSceneCanvas'))
 
-export function HeroArtwork() {
+export function HeroArtwork({ active = true }) {
   return (
     <SceneViewport
-      className="relative aspect-square w-full max-w-[440px] lg:max-w-[500px] mx-auto"
+      allowCompact
+      deferMount={!active}
+      className="relative aspect-square w-full max-w-[340px] sm:max-w-[420px] lg:max-w-[500px] mx-auto"
       renderFallback={({ prefersReducedMotion }) => (
         <HeroSceneFallback
           mode={prefersReducedMotion ? 'reduced-motion' : 'static'}

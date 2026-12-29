@@ -1,7 +1,7 @@
 import { PROFILE } from '@/data/portfolio'
 import { AboutArtwork } from '@/components/about/AboutArtwork'
 
-export function AboutSection() {
+export function AboutSection({ scenesActive = true }) {
   return (
     <section id="about" aria-labelledby="about-heading" className="border-b border-rule py-16 sm:py-24">
       <div className="site-frame grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:gap-16">
@@ -30,7 +30,7 @@ export function AboutSection() {
           </div>
         </div>
 
-        <AboutArtwork />
+        <AboutArtwork active={scenesActive} />
       </div>
     </section>
   )

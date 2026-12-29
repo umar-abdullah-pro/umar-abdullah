@@ -11,29 +11,30 @@ const PARTICLE_VERTEX_SHADER = /* glsl */ `
   uniform float uBurst;
   uniform float uOpacity;
   uniform float uPixelRatio;
+  uniform float uSpread;
 
   varying float vAlpha;
   varying float vAccent;
 
   void main() {
-    float zRange = 38.0;
-    float zPos = mod(position.z + uWarpOffset, zRange) - 34.0;
-    float radialExpand = 1.0 + uBurst * (1.8 + aSeed * 1.4);
+    float zRange = 36.0;
+    float zPos = mod(position.z + uWarpOffset, zRange) - 32.0;
+    float radialExpand = 1.0 + uBurst * (1.75 + aSeed * 1.35);
 
     vec3 pos = vec3(
-      cos(aAngle) * aRadius * radialExpand,
-      sin(aAngle) * aRadius * radialExpand,
+      cos(aAngle) * aRadius * uSpread * radialExpand,
+      sin(aAngle) * aRadius * uSpread * radialExpand,
       zPos
     );
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
-    float depthFade = smoothstep(-34.0, -14.0, zPos) * (1.0 - smoothstep(0.5, 4.0, zPos));
+    float depthFade = smoothstep(-32.0, -13.0, zPos) * (1.0 - smoothstep(0.0, 3.8, zPos));
 
     vAlpha = depthFade * uOpacity * (0.45 + 0.55 * aSeed);
-    vAccent = step(0.68, aSeed);
+    vAccent = step(0.66, aSeed);
 
-    float size = (2.2 + aSeed * 2.8 + uBurst * 2.4) * (14.0 / max(-mvPosition.z, 1.8));
-    gl_PointSize = clamp(size * uPixelRatio, 1.5, 18.0);
+    float size = (2.1 + aSeed * 2.6 + uBurst * 2.2) * (13.0 / max(-mvPosition.z, 1.8));
+    gl_PointSize = clamp(size * uPixelRatio, 1.5, 16.0);
     gl_Position = projectionMatrix * mvPosition;
   }
 `
@@ -47,7 +48,7 @@ const PARTICLE_FRAGMENT_SHADER = /* glsl */ `
     float diamond = abs(uv.x) + abs(uv.y);
     if (diamond > 0.48) discard;
 
-    float edge = 1.0 - smoothstep(0.26, 0.48, diamond);
+    float edge = 1.0 - smoothstep(0.24, 0.48, diamond);
     vec3 color = mix(vec3(0.95, 0.96, 0.94), vec3(0.776, 1.0, 0.302), vAccent);
     gl_FragColor = vec4(color, edge * vAlpha);
   }
@@ -57,20 +58,23 @@ function easeInOutCubic(t) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
 }
 
-function easeOutExpo(t) {
-  return t === 1 ? 1 : 1 - Math.pow(2, -10 * t)
+function easeOutQuart(t) {
+  return 1 - Math.pow(1 - t, 4)
 }
 
-function PortalWarpScene({ progressRef }) {
-  const { camera, gl } = useThree()
+function PortalWarpScene({ progressRef, isMobile, onReady }) {
+  const { camera, gl, size } = useThree()
   const rigRef = useRef(null)
   const coreGroupRef = useRef(null)
   const ringOneRef = useRef(null)
   const ringTwoRef = useRef(null)
   const shockwaveRef = useRef(null)
   const gatesGroupRef = useRef(null)
+  const readyFiredRef = useRef(false)
+  const pointerTiltRef = useRef({ x: 0, y: 0 })
 
-  const gateCount = 16
+  const gateCount = isMobile ? 10 : 14
+  const particleCount = isMobile ? 420 : 780
 
   const {
     gateGeo,
@@ -83,24 +87,24 @@ function PortalWarpScene({ progressRef }) {
     particleGeo,
     particleMat,
   } = useMemo(() => {
-    const octBase = new THREE.RingGeometry(2.55, 2.58, 8)
+    const octBase = new THREE.RingGeometry(2.45, 2.48, 8)
     const gGeo = new THREE.EdgesGeometry(octBase)
     octBase.dispose()
 
-    const cGeo = new THREE.IcosahedronGeometry(0.92, 0)
-    const cEdgesBase = new THREE.IcosahedronGeometry(1.12, 1)
+    const cGeo = new THREE.IcosahedronGeometry(0.9, 0)
+    const cEdgesBase = new THREE.IcosahedronGeometry(1.1, 1)
     const cEdges = new THREE.EdgesGeometry(cEdgesBase)
     cEdgesBase.dispose()
-    const iOcta = new THREE.OctahedronGeometry(0.42, 0)
-    const rOne = new THREE.TorusGeometry(1.52, 0.016, 12, 96)
-    const rTwo = new THREE.TorusGeometry(1.92, 0.012, 10, 96)
-    const sGeo = new THREE.TorusGeometry(1.2, 0.025, 12, 96)
 
-    const count = 950
-    const positions = new Float32Array(count * 3)
-    const seeds = new Float32Array(count)
-    const radii = new Float32Array(count)
-    const angles = new Float32Array(count)
+    const iOcta = new THREE.OctahedronGeometry(0.4, 0)
+    const rOne = new THREE.TorusGeometry(1.48, 0.016, 10, 80)
+    const rTwo = new THREE.TorusGeometry(1.86, 0.012, 10, 80)
+    const sGeo = new THREE.TorusGeometry(1.15, 0.025, 10, 80)
+
+    const positions = new Float32Array(particleCount * 3)
+    const seeds = new Float32Array(particleCount)
+    const radii = new Float32Array(particleCount)
+    const angles = new Float32Array(particleCount)
 
     let seed = 4242
     const nextRand = () => {
@@ -108,10 +112,10 @@ function PortalWarpScene({ progressRef }) {
       return (seed - 1) / 2147483646
     }
 
-    for (let i = 0; i < count; i += 1) {
-      const r = 1.45 + nextRand() * 7.8
+    for (let i = 0; i < particleCount; i += 1) {
+      const r = 1.4 + nextRand() * 7.2
       const angle = nextRand() * Math.PI * 2
-      const z = -34 + nextRand() * 38
+      const z = -32 + nextRand() * 36
       positions[i * 3] = Math.cos(angle) * r
       positions[i * 3 + 1] = Math.sin(angle) * r
       positions[i * 3 + 2] = z
@@ -131,7 +135,8 @@ function PortalWarpScene({ progressRef }) {
         uWarpOffset: { value: 0 },
         uBurst: { value: 0 },
         uOpacity: { value: 1 },
-        uPixelRatio: { value: Math.min(gl.getPixelRatio(), 1.75) },
+        uPixelRatio: { value: Math.min(gl.getPixelRatio(), 1.5) },
+        uSpread: { value: 1 },
       },
       vertexShader: PARTICLE_VERTEX_SHADER,
       fragmentShader: PARTICLE_FRAGMENT_SHADER,
@@ -150,7 +155,7 @@ function PortalWarpScene({ progressRef }) {
       particleGeo: pGeo,
       particleMat: pMat,
     }
-  }, [gl])
+  }, [gl, particleCount])
 
   useEffect(() => {
     return () => {
@@ -177,81 +182,85 @@ function PortalWarpScene({ progressRef }) {
   ])
 
   useFrame((state, delta) => {
-    const p = Math.min(Math.max(progressRef.current, 0), 1)
-    const clampedDelta = Math.min(delta, 0.05)
-
-    // Phase curves:
-    // 0.00 -> 0.58: Warp acceleration down 3D tunnel toward central core
-    // 0.58 -> 0.72: Core alignment lock & energy surge
-    // 0.72 -> 1.00: Outward expansion past camera & portal reveal
-    const diveT = easeInOutCubic(Math.min(p / 0.62, 1))
-    const burstT = p > 0.6 ? easeOutExpo(Math.min((p - 0.6) / 0.4, 1)) : 0
-    const fadeOut = p > 0.72 ? 1 - Math.min((p - 0.72) / 0.28, 1) : 1
-
-    // Camera dive + subtle interactive pointer steering
-    const targetCamZ = 10.8 - diveT * 6.9 - burstT * 2.4
-    camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.22)
-    camera.position.x = THREE.MathUtils.lerp(camera.position.x, state.pointer.x * 0.65, 0.08)
-    camera.position.y = THREE.MathUtils.lerp(camera.position.y, state.pointer.y * 0.45, 0.08)
-    camera.rotation.z = THREE.MathUtils.lerp(
-      camera.rotation.z,
-      (1 - diveT) * -0.14 + state.pointer.x * -0.04,
-      0.1,
-    )
-    camera.lookAt(0, 0, -2.2)
-
-    if (rigRef.current) {
-      rigRef.current.rotation.y += clampedDelta * (0.4 + (1 - burstT) * 0.6)
+    if (!readyFiredRef.current) {
+      readyFiredRef.current = true
+      onReady?.()
     }
 
-    // Central core spin-up, lock, and camera fly-through expansion
+    const p = Math.min(Math.max(progressRef.current, 0), 1)
+    const dt = Math.min(delta, 0.05)
+
+    // Adapt framing cleanly for portrait phones vs landscape laptops
+    const aspect = size.width / Math.max(size.height, 1)
+    const fitScale = aspect < 0.85 ? Math.max(0.64, aspect * 1.15) : 1
+    const targetFov = aspect < 0.85 ? 58 : 48
+    if (Math.abs(camera.fov - targetFov) > 0.5) {
+      camera.fov = targetFov
+      camera.updateProjectionMatrix()
+    }
+
+    // Continuous unified timeline with zero abrupt mid-curve kinks
+    const diveT = easeInOutCubic(Math.min(p / 0.66, 1))
+    const burstT = p > 0.56 ? easeOutQuart(Math.min((p - 0.56) / 0.44, 1)) : 0
+    const fadeOut = p > 0.68 ? 1 - Math.min((p - 0.68) / 0.32, 1) : 1
+
+    // Frame-rate-independent pointer smoothing (desktop/pointer only)
+    const smoothFactor = 1 - Math.exp(-8 * dt)
+    pointerTiltRef.current.x += (state.pointer.x - pointerTiltRef.current.x) * smoothFactor
+    pointerTiltRef.current.y += (state.pointer.y - pointerTiltRef.current.y) * smoothFactor
+
+    // Pure analytical camera position (no competing lerp jitter)
+    camera.position.z = 11.4 - diveT * 7.2 - burstT * 2.1
+    camera.position.x = pointerTiltRef.current.x * 0.5 * fitScale
+    camera.position.y = pointerTiltRef.current.y * 0.36 * fitScale
+    camera.rotation.z = (1 - diveT) * -0.1 + pointerTiltRef.current.x * -0.03
+    camera.lookAt(0, 0, -2.4)
+
+    if (rigRef.current) {
+      rigRef.current.rotation.y += dt * (0.45 + (1 - burstT) * 0.65)
+    }
+
     if (coreGroupRef.current) {
-      const coreScale = 0.45 + diveT * 0.72 + burstT * 6.2
+      const coreScale = (0.44 + diveT * 0.72 + burstT * 6.0) * fitScale
       coreGroupRef.current.scale.setScalar(coreScale)
-      coreGroupRef.current.position.z = -3.8 + diveT * 2.1 + burstT * 6.4
-      coreGroupRef.current.rotation.y += clampedDelta * (1.2 + burstT * 2.2)
-      coreGroupRef.current.rotation.x = THREE.MathUtils.lerp(
-        coreGroupRef.current.rotation.x,
-        0.22 + state.pointer.y * 0.18,
-        0.1,
-      )
+      coreGroupRef.current.position.z = -3.8 + diveT * 2.0 + burstT * 6.2
+      coreGroupRef.current.rotation.y += dt * (1.2 + burstT * 2.0)
+      coreGroupRef.current.rotation.x = 0.22 + pointerTiltRef.current.y * 0.16
     }
 
     if (ringOneRef.current) {
-      ringOneRef.current.rotation.z += clampedDelta * (1.8 + burstT * 2.5)
+      ringOneRef.current.rotation.z += dt * (1.7 + burstT * 2.2)
     }
     if (ringTwoRef.current) {
-      ringTwoRef.current.rotation.z -= clampedDelta * (1.3 + burstT * 2.0)
+      ringTwoRef.current.rotation.z -= dt * (1.2 + burstT * 1.8)
     }
 
-    // Shockwave ring surge
     if (shockwaveRef.current) {
-      const waveScale = 0.2 + burstT * 11.5
+      const waveScale = (0.2 + burstT * 11.0) * fitScale
       shockwaveRef.current.scale.setScalar(waveScale)
       shockwaveRef.current.material.opacity = burstT > 0.02 ? (1 - burstT) * 0.85 : 0
     }
 
-    // Stream 16 octagonal tunnel gates past camera
     if (gatesGroupRef.current) {
       const children = gatesGroupRef.current.children
-      const travel = diveT * 22 + burstT * 14
+      const travel = diveT * 20 + burstT * 12
+      const span = gateCount * 2.4
       for (let i = 0; i < children.length; i += 1) {
         const gate = children[i]
-        const baseZ = -30 + i * 2.3
-        const z = ((baseZ + travel + 32) % 36.8) - 32
+        const baseZ = -28 + i * 2.4
+        const z = ((baseZ + travel + 30) % span) - 30
         gate.position.z = z
-        gate.rotation.z = i * 0.14 + state.clock.elapsedTime * 0.18 * (i % 2 === 0 ? 1 : -1)
-        const expand = 1 + burstT * 2.6
-        gate.scale.setScalar(expand)
-        const zFade = Math.max(0, Math.min(1, (z + 32) / 14)) * (1 - Math.max(0, (z - 1) / 3.8))
+        gate.rotation.z = i * 0.16 + state.clock.elapsedTime * 0.16 * (i % 2 === 0 ? 1 : -1)
+        gate.scale.setScalar((1 + burstT * 2.5) * fitScale)
+        const zFade = Math.max(0, Math.min(1, (z + 30) / 14)) * (1 - Math.max(0, (z - 0.5) / 3.5))
         gate.material.opacity = zFade * fadeOut * (i % 4 === 0 ? 0.65 : 0.28)
       }
     }
 
-    // Update hyperspace particles
-    particleMat.uniforms.uWarpOffset.value = diveT * 28 + burstT * 16
+    particleMat.uniforms.uWarpOffset.value = diveT * 26 + burstT * 14
     particleMat.uniforms.uBurst.value = burstT
     particleMat.uniforms.uOpacity.value = fadeOut
+    particleMat.uniforms.uSpread.value = fitScale
   })
 
   const gateIndices = useMemo(() => Array.from({ length: gateCount }, (_, i) => i), [gateCount])
@@ -259,13 +268,11 @@ function PortalWarpScene({ progressRef }) {
   return (
     <>
       <ambientLight intensity={0.45} color="#F4F5F0" />
-      <directionalLight position={[4, 5, 6]} intensity={1.8} color="#F4F5F0" />
-      <pointLight position={[0, 0, 2]} intensity={2.6} distance={18} color="#C6FF4D" />
+      <directionalLight position={[4, 5, 6]} intensity={1.75} color="#F4F5F0" />
+      <pointLight position={[0, 0, 2]} intensity={2.4} distance={18} color="#C6FF4D" />
 
-      {/* Hyperspace diamond particle tunnel */}
       <points geometry={particleGeo} material={particleMat} />
 
-      {/* Receding 3D octagonal architecture gates */}
       <group ref={gatesGroupRef}>
         {gateIndices.map((idx) => (
           <lineSegments key={idx} geometry={gateGeo}>
@@ -278,7 +285,6 @@ function PortalWarpScene({ progressRef }) {
         ))}
       </group>
 
-      {/* Central kinetic singularity core */}
       <group ref={coreGroupRef} position={[0, 0, -3.8]}>
         <group ref={rigRef}>
           <mesh geometry={coreGeo}>
@@ -319,7 +325,6 @@ function PortalWarpScene({ progressRef }) {
         </group>
       </group>
 
-      {/* Outward shockwave pulse ring */}
       <mesh ref={shockwaveRef} geometry={shockwaveGeo} position={[0, 0, -1]}>
         <meshBasicMaterial color="#C6FF4D" transparent opacity={0} />
       </mesh>
@@ -327,16 +332,16 @@ function PortalWarpScene({ progressRef }) {
   )
 }
 
-export default function EntranceSceneCanvas({ progressRef }) {
+export default function EntranceSceneCanvas({ progressRef, isMobile, onReady }) {
   return (
     <Canvas
-      dpr={[1, 1.75]}
+      dpr={[1, 1.5]}
       frameloop="always"
-      camera={{ position: [0, 0, 10.8], fov: 50, near: 0.1, far: 60 }}
-      gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
+      camera={{ position: [0, 0, 11.4], fov: 48, near: 0.1, far: 60 }}
+      gl={{ alpha: true, antialias: true, powerPreference: 'high-performance', stencil: false }}
       className="h-full w-full"
     >
-      <PortalWarpScene progressRef={progressRef} />
+      <PortalWarpScene progressRef={progressRef} isMobile={isMobile} onReady={onReady} />
     </Canvas>
   )
 }

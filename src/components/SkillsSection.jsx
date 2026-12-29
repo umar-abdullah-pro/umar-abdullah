@@ -28,7 +28,7 @@ function buildUniqueTechItems() {
   return Array.from(map.values())
 }
 
-export function SkillsSection() {
+export function SkillsSection({ scenesActive = true }) {
   const [activeCategory, setActiveCategory] = useState('All')
   const [dropSeed, setDropSeed] = useState(0)
   const [showListView, setShowListView] = useState(false)
@@ -124,6 +124,7 @@ export function SkillsSection() {
         {/* Interactive 3D falling & stacking arena (falls back to clean grid on mobile/reduced-motion/list-view) */}
         <SceneViewport
           forceFallback={showListView}
+          deferMount={!scenesActive}
           decorativeFallback={false}
           className={
             showing3D

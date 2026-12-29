@@ -3,7 +3,7 @@ import { PROFILE } from '@/data/portfolio'
 import { Button } from '@/components/ui/button'
 import { HeroArtwork } from '@/components/hero/HeroArtwork'
 
-export function HeroSection({ isRevealed = true }) {
+export function HeroSection({ isRevealed = true, scenesActive = true }) {
   const stageClass = isRevealed ? 'hero-stage-visible' : 'hero-stage-hidden'
 
   return (
@@ -93,7 +93,7 @@ export function HeroSection({ isRevealed = true }) {
           style={{ transitionDelay: isRevealed ? '180ms' : '0ms' }}
           className={`hero-stage-item ${stageClass}`}
         >
-          <HeroArtwork />
+          <HeroArtwork active={scenesActive} />
         </div>
       </div>
     </section>
